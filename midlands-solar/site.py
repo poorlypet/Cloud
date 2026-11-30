@@ -107,7 +107,7 @@ def demo():
     ch = "".join(f'<div class="cap{" on" if i == 0 else ""}"><b>STEP {i+1} OF 3</b><h3>{t}</h3><p class="sub">{s}</p></div>' for i, (t, s) in enumerate(caps))
     roof = ('<div class="roof"><img src="assets/img/home-5.jpg" alt="A roof we fitted with solar panels" data-r="img">'
             '<svg viewBox="0 0 1275 1700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-            '<polygon data-r="roof" points="694,316 1266,1028 0,992" fill="rgba(242,103,39,.14)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'
+            '<polygon data-r="roof" points="685,428 812,555 940,695 1068,855 1168,975 1262,1112 960,1088 640,1062 320,1045 0,1025 30,985 130,895 240,795 370,685 520,560" fill="rgba(242,103,39,.14)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'
             '<g data-r="panels" fill="rgba(242,103,39,.5)" stroke="#F26727" stroke-width="6" stroke-linejoin="round">'
             '<polygon points="517,641 801,655 797,800 507,786"/><polygon points="357,778 648,795 640,957 330,938"/><polygon points="652,795 948,815 950,980 641,957"/></g></svg>'
             '<div class="roof-chip" data-r="chip"><i></i>Your home</div>'
