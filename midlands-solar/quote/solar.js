@@ -16,7 +16,7 @@
     insights: null, panels: [], apiWatts: 400, segs: [], segOn: {},
     n: 8, usage: C.defaultUsageKwh, showUnused: false,
     pkg: (C.packages.filter(function (p) { return p.recommended; })[0] || C.packages[0]).id,
-    ptype: C.panelTypes[0].id, scaf: true,
+    custom: null, umode: "kwh",
     calStart: 0, day: null, time: null, mode: "slot"
   };
   var gmap = null, polys = [], outline = null;
@@ -63,7 +63,7 @@
     if (d >= 202.5 && d < 247.5) return "Great midday-to-evening generation";
     if (d >= 67.5 && d < 112.5) return "Good morning generation";
     if (d >= 247.5 && d < 292.5) return "Good evening generation";
-    return "Low generation, not usually worth it";
+    return "Lower output than a south-facing roof";
   }
 
   /* ---------- Google loader ---------- */
@@ -84,7 +84,7 @@
   /* ============================================================
      Views
      ============================================================ */
-  var VIEWS = { address: "vAddress", pin: "vPin", analyse: "vAnalyse", suggest: "vSuggest" };
+  var VIEWS = { address: "vAddress", pin: "vPin", usage: "vUsage", analyse: "vAnalyse", suggest: "vSuggest" };
   function go(v) {
     var results = v === "results";
     $("split").hidden = results;
@@ -101,7 +101,9 @@
     $("fluxLegend").hidden = !(v === "suggest" && S.showFlux && S.flux);
     $("mapTag").hidden = !(v === "pin" || (!LIVE && v !== "address"));
     $("mapTag").textContent = !LIVE ? "Sample roof (demo mode)" : "Drag the map to line up your roof";
-    if (LIVE && gmap) setTimeout(fitRoof, 50);
+    // re-frame on the measured roof only after measuring: on the pin and usage steps the map must stay on the new address
+    if (LIVE && gmap && S.hull && (v === "analyse" || v === "suggest" || results)) setTimeout(fitRoof, 50);
+    $("roofCanvas").classList.toggle("pickable", v === "suggest" || results);
     if (S.img) setTimeout(function () { paint(S.stage); }, 30);
     window.scrollTo(0, 0);
   }
@@ -172,24 +174,63 @@
       return new g.maps.Geocoder().geocode({ address: a.label, componentRestrictions: { country: "GB" } });
     }).then(function (r) {
       var x = r.results && r.results[0];
-      if (x && x.geometry.location_type === "ROOFTOP") S.centre = { lat: x.geometry.location.lat(), lng: x.geometry.location.lng() };
+      S.exact = !!(x && x.geometry.location_type === "ROOFTOP");
+      if (S.exact) S.centre = { lat: x.geometry.location.lat(), lng: x.geometry.location.lng() };
     }).catch(function () {}).then(function () { go("pin"); startPin(); });
   });
+
+  /* Finding the house from a number or name and the postcode.
+     A plain "29, WV12 5YL" search often lands on the postcode's centre or a
+     point part-way down the road. So: ask for it directly; if Google doesn't
+     return the building itself (ROOFTOP), find the street names at that
+     postcode and ask again as "29 Redwood Way, Willenhall, WV12 5YL". */
+  function geocode(req) {
+    return google().then(function (g) { return new g.maps.Geocoder().geocode(req); })
+      .then(function (r) { return (r && r.results) || []; }).catch(function () { return []; });
+  }
+  function part(x, type) { var c = (x.address_components || []).filter(function (a) { return a.types.indexOf(type) > -1; })[0]; return c ? c.long_name : ""; }
+  function onBuilding(x, h) {
+    if (!x || x.geometry.location_type !== "ROOFTOP") return false;
+    return !/^\d/.test(h) || part(x, "street_number").toLowerCase() === h.toLowerCase();
+  }
+  function resolveHouse(h, pc) {
+    var outward = pc.split(" ")[0];
+    return geocode({ address: h + ", " + pc, componentRestrictions: { country: "GB", postalCode: pc } }).then(function (first) {
+      var hit = first.filter(function (x) { return onBuilding(x, h); })[0];
+      if (hit) return hit;
+      return geocode({ address: pc, componentRestrictions: { country: "GB" } }).then(function (pcr) {
+        var c = pcr[0];
+        if (!c) return first[0] || null;
+        return geocode({ location: c.geometry.location }).then(function (near) {
+          var roads = [];
+          near.forEach(function (x) { var r = part(x, "route"); if (r && roads.indexOf(r) < 0) roads.push(r); });
+          var town = part(c, "postal_town");
+          return roads.slice(0, 4).reduce(function (p, road) {
+            return p.then(function (found) {
+              if (found) return found;
+              return geocode({ address: h + " " + road + ", " + (town ? town + ", " : "") + pc, componentRestrictions: { country: "GB" } })
+                .then(function (r) { return r.filter(function (x) { return onBuilding(x, h) && part(x, "postal_code").split(" ")[0] === outward; })[0] || null; });
+            });
+          }, Promise.resolve(null)).then(function (found) { return found || first[0] || c; });
+        });
+      });
+    });
+  }
 
   $("houseForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var h = $("houseNo").value.trim();
     if (!h) { $("pcErr").textContent = "Enter your house number or name."; return; }
-    google().then(function (g) {
-      return new g.maps.Geocoder().geocode({ address: h + ", " + S.postcode, componentRestrictions: { country: "GB", postalCode: S.postcode } });
-    }).then(function (r) {
-      var x = r.results && r.results[0];
+    var btn = this.querySelector("button"); btn.disabled = true;
+    resolveHouse(h, S.postcode).then(function (x) {
+      btn.disabled = false;
       if (!x) throw new Error("not found");
-      S.address = { label: h + ", " + S.postcode };
+      S.address = { label: x.geometry.location_type === "ROOFTOP" && x.formatted_address ? x.formatted_address.replace(/, UK$/, "") : h + ", " + S.postcode };
       S.centre = { lat: x.geometry.location.lat(), lng: x.geometry.location.lng() };
+      S.exact = x.geometry.location_type === "ROOFTOP";
       $("drop").hidden = true;
       go("pin"); startPin();
-    }).catch(function () { $("pcErr").textContent = "We couldn't find that address. Check the house number and postcode."; });
+    }).catch(function () { btn.disabled = false; $("pcErr").textContent = "We couldn't find that address. Check the house number and postcode."; });
   });
 
   /* ============================================================
@@ -198,6 +239,8 @@
   function startPin() {
     $("pinErr").textContent = "";
     S.showUnused = true; S.showFlux = false; S.alongRange = null; S.aiMapped = false; S.img = null; S.flux = null; S.born = {}; showCanvas(false);
+    S.hull = null; S.house = null; S.box = null; S.custom = null;   // nothing from a previous address
+    $("pinHint") && ($("pinHint").hidden = S.exact !== false);
     if (!LIVE) { drawDemo(); paint("none"); return; }
     google().then(function (g) {
       if (!gmap) {
@@ -205,7 +248,7 @@
           center: S.centre, zoom: 20, mapTypeId: "satellite", tilt: 0,
           disableDefaultUI: true, zoomControl: true, gestureHandling: "greedy", keyboardShortcuts: false
         });
-      } else { gmap.setCenter(S.centre); gmap.setZoom(20); }
+      } else { gmap.setZoom(20); gmap.setCenter(S.centre); g.maps.event.trigger(gmap, "resize"); gmap.setCenter(S.centre); }
       clearLive();
     });
   }
@@ -215,8 +258,48 @@
     if (!t) { $("pinErr").textContent = "Choose your type of house first."; return; }
     S.htype = t.value;
     if (LIVE && gmap) { var c = gmap.getCenter(); S.centre = { lat: c.lat(), lng: c.lng() }; }
-    analyse();
+    go("usage"); renderUsage();
   });
+
+  /* ============================================================
+     2b. Electricity use: yearly kWh, or a monthly bill
+     ============================================================ */
+  function spendToKwh(perMonth) {
+    return (perMonth * 12 - C.standingChargePerDay * 365) / C.standardTariff.importRate;
+  }
+  function renderUsage() {
+    var spend = S.umode === "spend";
+    $("uLbl").textContent = spend ? "Your monthly electricity bill in £" : "Yearly electricity use in kWh";
+    $("uIn").placeholder = spend ? "e.g. 85" : "e.g. 2700";
+    var presets = spend ? [["Under £60", 50], ["£60 to £110", 85], ["Over £110", 140]]
+                        : C.usagePresets.map(function (p) { return [p.label, p.kwh]; });
+    $("uPresets").innerHTML = presets.map(function (p) {
+      return '<button type="button" class="chip" data-u="' + p[1] + '">' + esc(p[0]) + "</button>";
+    }).join("");
+    $("usageSkip").textContent = "Not sure? Use a typical home (" + num(C.defaultUsageKwh) + " kWh a year)";
+    $("usageErr").textContent = "";
+  }
+  document.addEventListener("change", function (e) {
+    if (e.target.name !== "umode") return;
+    S.umode = e.target.value; $("uIn").value = ""; renderUsage(); $("uIn").focus();
+  });
+  $("uPresets").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-u]"); if (!b) return;
+    $("uIn").value = b.dataset.u;
+    $$("#uPresets .chip").forEach(function (x) { x.classList.toggle("on", x === b); });
+  });
+  function readUsage() {
+    var v = parseFloat(String($("uIn").value).replace(/[£,\s]/g, ""));
+    if (S.umode === "spend") {
+      if (!(v >= 15 && v <= 800)) { $("usageErr").textContent = "Enter a monthly bill between £15 and £800, or choose one of the options."; return null; }
+      v = spendToKwh(v);
+    } else if (!(v >= 500 && v <= 20000)) { $("usageErr").textContent = "Enter a yearly use between 500 and 20,000 kWh, or choose one of the options."; return null; }
+    return Math.round(Math.max(500, Math.min(20000, v)) / 10) * 10;
+  }
+  $("usageDone").addEventListener("click", function () { var u = readUsage(); if (u == null) return; S.usage = u; analyse(); });
+  $("uForm").addEventListener("submit", function (e) { e.preventDefault(); $("usageDone").click(); });
+  $("usageSkip").addEventListener("click", function () { S.usage = C.defaultUsageKwh; analyse(); });
+  $("usageBack").addEventListener("click", function () { go("pin"); });
 
   /* ============================================================
      3. Analyse
@@ -342,20 +425,37 @@
      so the top few can be scattered. Keep Google's positions and pick panels
      from the middle of each roof face outwards, so any count is a tidy block. */
   function tidyGrid(panels) {
+    var stats = (S.insights && S.insights.solarPotential && S.insights.solarPotential.roofSegmentStats) || [];
     var bySeg = {};
     panels.forEach(function (p) { (bySeg[p.segmentIndex] = bySeg[p.segmentIndex] || []).push(p); });
     var faces = Object.keys(bySeg).map(function (k) {
-      var list = bySeg[k], la = 0, ln = 0, en = 0;
-      if (list[0].path) {   // flat roof already laid out in rows
-        return { avg: list.reduce(function (a, p) { return a + (p.yearlyEnergyDcKwh || 0); }, 0) / list.length, panels: list };
-      }
-      list.forEach(function (p) { la += p.center.latitude; ln += p.center.longitude; en += p.yearlyEnergyDcKwh || 0; });
+      var list = bySeg[k], en = list.reduce(function (a, p) { return a + (p.yearlyEnergyDcKwh || 0); }, 0);
+      if (list[0].path) return { avg: en / list.length, panels: list };   // flat roof already laid out in rows
+      var la = 0, ln = 0;
+      list.forEach(function (p) { la += p.center.latitude; ln += p.center.longitude; });
       la /= list.length; ln /= list.length;
-      var kLng = Math.cos(la * Math.PI / 180);
-      var d = function (p) { var y = p.center.latitude - la, x = (p.center.longitude - ln) * kLng; return x * x + y * y; };
-      return { avg: en / list.length, panels: list.slice().sort(function (p, q) { return d(p) - d(q); }) };
+      var az = ((stats[k] || {}).azimuthDegrees || 180) * Math.PI / 180, fx = Math.sin(az), fy = Math.cos(az);
+      var kx = 111320 * Math.cos(la * Math.PI / 180), ky = 111320;
+      var pts = list.map(function (p) {
+        var e = (p.center.longitude - ln) * kx, n = (p.center.latitude - la) * ky;
+        return { p: p, u: -e * fy + n * fx, v: e * fx + n * fy };   // u along the roof, v down the slope
+      });
+      // group into rows (same height on the roof), then fill whole rows from the middle row outwards,
+      // each row from its middle outwards, so any count is a tidy block on this face
+      pts.sort(function (a, b) { return a.v - b.v; });
+      var rows = [], last = null;
+      pts.forEach(function (q) { if (last == null || q.v - last > 0.45) rows.push([]); rows[rows.length - 1].push(q); last = q.v; });
+      var mid = (rows.length - 1) / 2, uMid = pts.reduce(function (a, q) { return a + q.u; }, 0) / pts.length;
+      var order = rows.map(function (r, i) { return { i: i, r: r }; })
+        .sort(function (a, b) { return Math.abs(a.i - mid) - Math.abs(b.i - mid) || b.i - a.i; });
+      var out = [];
+      order.forEach(function (o) {
+        o.r.sort(function (a, b) { return Math.abs(a.u - uMid) - Math.abs(b.u - uMid) || a.u - b.u; });
+        o.r.forEach(function (q) { out.push(q.p); });
+      });
+      return { avg: en / list.length, panels: out };
     });
-    faces.sort(function (x, y) { return y.avg - x.avg; });
+    faces.sort(function (x, y) { return y.avg - x.avg; });   // best face first, filled completely before the next
     return faces.reduce(function (all, f) { return all.concat(f.panels); }, []);
   }
 
@@ -393,7 +493,10 @@
     S.panels.forEach(function (p, i) { if (S.segOn[p.segmentIndex]) out.push(i); });
     return out;
   }
-  function chosen() { return eligible().slice(0, S.n); }
+  function chosen() {
+    if (S.custom) return S.custom.filter(function (i) { return S.segOn[S.panels[i].segmentIndex]; });
+    return eligible().slice(0, S.n);
+  }
   function maxN() { return Math.min(C.maxPanels, eligible().length); }
   function minN() { return Math.min(C.minPanels, maxN()); }
   function kwhFor(idx) {
@@ -405,6 +508,7 @@
     var el = eligible(), gen = 0, n = 0;
     while (n < el.length && n < C.maxPanels && gen < S.usage) { gen = kwhFor(el.slice(0, n + 1)); n++; }
     S.n = Math.max(minN(), Math.min(n, maxN()));
+    S.custom = null;
   }
 
   /* ============================================================
@@ -793,20 +897,51 @@
       });
     }
     if (n < 200) return;
-    // trace the edge (Moore neighbour tracing), then smooth it
+    // smooth the shape first: fill small gaps and drop thin spurs (0.2 m), keep the part holding the seed
+    var morph = function (src, grow) {
+      var dst = new Uint8Array(W * H);
+      for (var yy = 1; yy < H - 1; yy++) for (var xx = 1; xx < W - 1; xx++) {
+        var i0 = yy * W + xx, v = src[i0];
+        if (grow ? !v : v) {
+          var nb = src[i0 - 1] + src[i0 + 1] + src[i0 - W] + src[i0 + W];
+          v = grow ? (nb > 0 ? 1 : 0) : (nb === 4 ? 1 : 0);
+        }
+        dst[i0] = v;
+      }
+      return dst;
+    };
+    var sm = comp, r2;
+    for (r2 = 0; r2 < 2; r2++) sm = morph(sm, true);
+    for (r2 = 0; r2 < 4; r2++) sm = morph(sm, false);
+    for (r2 = 0; r2 < 2; r2++) sm = morph(sm, true);
+    if (sm[sy * W + sx]) {
+      var keep = new Uint8Array(W * H), st = [sy * W + sx], kn = 0; keep[st[0]] = 1;
+      while (st.length) {
+        var i1 = st.pop(), x1 = i1 % W, y1 = (i1 - x1) / W; kn++;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var X = x1 + d[0], Y = y1 + d[1], j = Y * W + X;
+          if (X >= 0 && Y >= 0 && X < W && Y < H && sm[j] && !keep[j]) { keep[j] = 1; st.push(j); }
+        });
+      }
+      if (kn >= 200) comp = keep;
+    }
+    // trace the edge (Moore neighbour tracing, stopping on re-entering the start the same way)
     var start = 0; while (!comp[start]) start++;
     var D = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
     var at = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && comp[y * W + x]; };
-    var cx = start % W, cy = (start - cx) / W, dir = 0, pts = [[cx, cy]];
+    var cx = start % W, cy = (start - cx) / W, dir = 0, pts = [[cx, cy]], firstDir = -1;
     for (var step = 0; step < 200000; step++) {
       var moved = false;
       for (var k = 0; k < 8; k++) {
         var d = (dir + 6 + k) % 8, nx = cx + D[d][0], ny = cy + D[d][1];
         if (at(nx, ny)) { cx = nx; cy = ny; dir = d; moved = true; break; }
       }
-      if (!moved || (cx === pts[0][0] && cy === pts[0][1])) break;
+      if (!moved) break;
+      if (firstDir < 0) firstDir = dir;
+      else if (cx === pts[0][0] && cy === pts[0][1] && dir === firstDir) break;
       pts.push([cx, cy]);
     }
+    if (pts.length > 1 && pts[pts.length - 1][0] === pts[0][0] && pts[pts.length - 1][1] === pts[0][1]) pts.pop();
     var simp = function (P, eps) {   // Douglas-Peucker
       if (P.length < 3) return P;
       var a = P[0], b = P[P.length - 1], best = 0, bi = 0, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -817,8 +952,25 @@
       if (best <= eps) return [a, b];
       return simp(P.slice(0, bi + 1), eps).slice(0, -1).concat(simp(P.slice(bi), eps));
     };
-    var half = Math.floor(pts.length / 2);
-    S.house = simp(pts.slice(0, half + 1), 1.2).slice(0, -1).concat(simp(pts.slice(half).concat([pts[0]]), 1.2));
+    // split the closed loop at the point farthest from the start, simplify each half (0.35 m tolerance)
+    var far = 0, fd = -1;
+    pts.forEach(function (p, i) { var dd = Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]); if (dd > fd) { fd = dd; far = i; } });
+    var eps = Math.max(1.5, 0.35 / res);
+    var poly = simp(pts.slice(0, far + 1), eps).slice(0, -1).concat(simp(pts.slice(far).concat([pts[0]]), eps).slice(0, -1));
+    // square the edges up with the house: edges within 12 degrees of the roof's axes are straightened
+    var Fr = poly.map(function (p) { var f = toFrame(p[0], p[1]); return [f.a, f.c]; });
+    for (var pass = 0; pass < 2; pass++) {
+      for (var e1 = 0; e1 < Fr.length; e1++) {
+        var A = Fr[e1], B = Fr[(e1 + 1) % Fr.length], da = B[0] - A[0], dc = B[1] - A[1], ang = Math.atan2(Math.abs(dc), Math.abs(da)) * 180 / Math.PI;
+        if (ang < 12) { var mc = (A[1] + B[1]) / 2; A[1] = mc; B[1] = mc; }
+        else if (ang > 78) { var ma = (A[0] + B[0]) / 2; A[0] = ma; B[0] = ma; }
+      }
+    }
+    var fromFrame = function (a, c) { var e = -F.fy * a + F.fx * c, nn = F.fx * a + F.fy * c; return [pc.x + e / res, pc.y - nn / res]; };
+    S.house = Fr.map(function (q) { return fromFrame(q[0], q[1]); }).filter(function (p, i, arr) {
+      var q = arr[(i + arr.length - 1) % arr.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.5;   // drop repeated corners
+    });
+    if (S.house.length < 3) { S.house = null; return; }
     // property box: the house's extent, out past the front and back gardens
     var a0 = Infinity, a1 = -Infinity, c0 = Infinity, c1 = -Infinity;
     S.house.forEach(function (p) { var f = toFrame(p[0], p[1]); a0 = Math.min(a0, f.a); a1 = Math.max(a1, f.a); c0 = Math.min(c0, f.c); c1 = Math.max(c1, f.c); });
@@ -850,6 +1002,7 @@
     ox = Math.min(0, Math.max(W - I.w * sc, ox)); oy = Math.min(0, Math.max(H - I.h * sc, oy));
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
     ctx.drawImage(I.canvas, ox, oy, I.w * sc, I.h * sc);
+    S.view = { ox: ox, oy: oy, sc: sc };
     if (S.showFlux && S.flux) ctx.drawImage(S.flux, ox, oy, I.w * sc, I.h * sc);
     var trace = function (path) {
       ctx.beginPath();
@@ -897,6 +1050,30 @@
     ctx.fillText("Imagery \u00a9 Google", W - 10, H - 10);
   }
   window.addEventListener("resize", function () { if (S.img) paint(S.stage); });
+
+  /* tap a space on the roof to add or remove a panel */
+  $("roofCanvas").addEventListener("click", function (e) {
+    if (!S.img || !S.view || !S.paths || S.stage === "none" || S.stage === "outline") return;
+    if ($("vSuggest").hidden && $("results").hidden) return;
+    var r = this.getBoundingClientRect(), V = S.view, I = S.img;
+    var px = (e.clientX - r.left - V.ox) / V.sc, py = (e.clientY - r.top - V.oy) / V.sc, hit = -1;
+    for (var i = 0; i < S.paths.length && hit < 0; i++) {
+      var P = S.paths[i].map(function (q) { var p = I.px(q); return [p.x, p.y]; });
+      if (inPoly(px, py, P)) hit = i;
+    }
+    if (hit < 0) return;
+    var list = S.custom ? S.custom.slice() : chosen().slice(), at = list.indexOf(hit);
+    if (at > -1) {
+      if (list.length <= 1) { toast("Keep at least one panel on the roof."); return; }
+      list.splice(at, 1);
+    } else {
+      if (list.length >= C.maxPanels) { toast("That's the most panels we'd fit on one home."); return; }
+      S.segOn[S.panels[hit].segmentIndex] = true;
+      list.push(hit);
+    }
+    S.custom = list; S.n = list.length;
+    paint(); renderSuggest(); renderResults();
+  });
 
   /* paint: show outline / chosen panels / unused spaces on the map */
   function paint(stage) {
@@ -952,12 +1129,16 @@
     $("sugLine").textContent = "On your " + (names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "roof") +
       ", making about " + num(kwhFor(ch)) + " kWh a year.";
     $("usageBtn").textContent = "~" + num(S.usage) + " kWh";
+    var best = Math.max.apply(null, S.segs.map(function (s) { return s.perPanel; }).concat([1]));
+    $("tapHint").hidden = !(LIVE && S.img);
     $("segs").innerHTML = S.segs.map(function (s) {
       var c = perSeg[s.index] || 0, on = !!S.segOn[s.index];
+      var rel = Math.round(s.perPanel / best * 100), each = num(s.perPanel * (C.panelWatts / S.apiWatts) * C.dcToAc);
+      var note = (s.flat ? "Panels lined up with your walls" : faceNote(s.azimuth)) + " · about " + each + " kWh a year per panel" + (rel < 97 ? " (" + rel + "% of your best roof face)" : "");
       return '<li><label class="' + (on ? "on" : "") + '"><input type="checkbox" data-seg="' + s.index + '"' + (on ? " checked" : "") + ">" +
         '<span class="compass' + (s.flat ? " flat" : "") + '"><i style="transform:rotate(' + (s.flat ? 0 : Math.round(s.azimuth)) + 'deg)"></i></span>' +
         '<span class="seg-text"><strong>' + roofName(s) + " &middot; " + (on ? c + " panel" + (c === 1 ? "" : "s") : "room for " + s.count) + "</strong>" +
-        "<small>" + (s.flat ? "Panels lined up with your walls" : faceNote(s.azimuth)) + "</small></span>" +
+        "<small>" + note + "</small></span>" +
         '<span class="box"></span></label></li>';
     }).join("");
     $("nOut").textContent = S.n;
@@ -970,7 +1151,7 @@
 
   $("segs").addEventListener("change", function (e) {
     var i = e.target.dataset.seg; if (i == null) return;
-    S.segOn[i] = e.target.checked;
+    S.segOn[i] = e.target.checked; S.custom = null;
     if (!eligible().length) { S.segOn[i] = true; e.target.checked = true; toast("Keep at least one roof space selected."); return; }
     recommend(); paint(); renderSuggest();
   });
@@ -988,8 +1169,15 @@
   $("unusedBtn").addEventListener("click", function () { S.showUnused = !S.showUnused; paint(); renderSuggest(); });
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-step]"); if (!b) return;
-    var n = Math.max(minN(), Math.min(maxN(), S.n + +b.dataset.step));
-    if (n === S.n) { toast(+b.dataset.step > 0 ? "That's the most panels your selected roof can take." : "That's the smallest system we install."); return; }
+    var dn = +b.dataset.step;
+    if (S.custom) {
+      var list = S.custom.slice();
+      if (dn > 0) { var add = eligible().filter(function (i) { return list.indexOf(i) < 0; })[0]; if (add == null || list.length >= C.maxPanels) { toast("That's the most panels your selected roof can take."); return; } list.push(add); }
+      else { if (list.length <= minN()) { toast("That's the smallest system we install."); return; } list.pop(); }
+      S.custom = list; S.n = list.length; paint(); renderSuggest(); renderResults(); return;
+    }
+    var n = Math.max(minN(), Math.min(maxN(), S.n + dn));
+    if (n === S.n) { toast(dn > 0 ? "That's the most panels your selected roof can take." : "That's the smallest system we install."); return; }
     S.n = n; paint(); renderSuggest(); renderResults();
   });
   $("toQuote").addEventListener("click", function () {
@@ -997,7 +1185,7 @@
     var items = [
       "We're quoting for a <b>" + S.n + " panel solar system</b>, based on your electricity use",
       "Working out how solar will <b>change your bills</b>",
-      "Calculating your prices with <b>0% VAT</b> and monthly payment options"
+      "Working out your <b>estimated price</b>, with 0% VAT on home solar"
     ];
     $("ovList").innerHTML = items.map(function (t) { return "<li><span>" + t + "</span></li>"; }).join("");
     var ov = $("overlay"), li = $$("#ovList li");
@@ -1015,87 +1203,95 @@
      5. Results: price and booking
      ============================================================ */
   function pkg() { return C.packages.filter(function (p) { return p.id === S.pkg; })[0] || C.packages[0]; }
-  function ptype() { return C.panelTypes.filter(function (p) { return p.id === S.ptype; })[0] || C.panelTypes[0]; }
 
+  /* The customer sees one total. It's built from the internal price list in config.js. */
+  function inverterFor(kwp) {
+    var L = C.prices.inverters.slice().sort(function (a, b) { return a.kw - b.kw; });
+    for (var i = 0; i < L.length; i++) if (L[i].kw >= kwp - 1e-9) return L[i];
+    return L[L.length - 1];
+  }
+  /* Savings. Solar PV on its own: a standard tariff, paid for exports (SEG).
+     With a battery: a Flux-style tariff. The battery first stores spare sun for the evening,
+     then tops up overnight at the off-peak rate to cover more of the evening and morning. */
+  function savings(kwh, batteryKwh) {
+    var T = C.standardTariff, use = S.usage, standing = C.standingChargePerDay * 365;
+    var billNow = use * T.importRate + standing;
+    var direct = Math.min(kwh * C.directUseShare, use * C.daytimeUseShare);
+    if (!batteryKwh) {
+      var exp0 = Math.max(0, kwh - direct);
+      var after0 = (use - direct) * T.importRate + standing, pay0 = exp0 * T.exportRate;
+      return { billNow: billNow, billAfter: after0, exportPay: pay0, save: billNow - after0 + pay0 };
+    }
+    var F = C.flux, cap = batteryKwh * C.batteryUsable * 365;
+    // winter sun is low, so solar (used directly or through the battery) never covers all of a year's use
+    var fromSolar = Math.max(0, Math.min(cap * C.batterySolarDays, kwh - direct, use * C.solarCoverMax - direct));
+    var gridLeft = Math.max(0, use - direct - fromSolar);
+    var fromOffPeak = Math.max(0, Math.min(cap - fromSolar, gridLeft * C.eveningUseShare));
+    var after = fromOffPeak * F.offPeak.importRate + (gridLeft - fromOffPeak) * F.day.importRate + standing;
+    var pay = Math.max(0, kwh - direct - fromSolar) * F.day.exportRate;
+    return { billNow: billNow, billAfter: after, exportPay: pay, save: billNow - after + pay };
+  }
   function quote(pkgId, n) {
-    var p = C.packages.filter(function (x) { return x.id === pkgId; })[0], t = ptype();
-    n = n || S.n;
-    var lines = [[n + " × " + t.name, n * t.pricePerPanel], ["Inverter, installation and certification", C.baseInstallPrice]];
-    if (p.batteryPrice) lines.push([p.batteryKwh + " kWh battery", p.batteryPrice]);
-    if (S.scaf) lines.push(["Scaffolding", C.scaffoldingPrice]);
-    var total = lines.reduce(function (a, l) { return a + l[1]; }, 0);
-    var kwh = kwhFor(chosen().slice(0, n));
-    // share of the solar power used in the home; a battery raises it
-    var self = Math.min(C.selfUseMax, C.selfUseNoBattery + p.batteryKwh * C.selfUsePerBatteryKwh);
-    var used = Math.min(S.usage, kwh * self), exported = kwh - used;
-    var billNow = S.usage * C.electricityPrice, billAfter = (S.usage - used) * C.electricityPrice, exportPay = exported * C.exportPrice;
-    var save = billNow - billAfter + exportPay;
-    var r = C.financeApr / 1200, m = C.financeMonths;
-    var monthly = r ? total * r / (1 - Math.pow(1 + r, -m)) : total / m;
+    var p = C.packages.filter(function (x) { return x.id === pkgId; })[0] || C.packages[0], P = C.prices;
+    var idx = chosen().slice(0, n || S.n);
+    n = idx.length || n || S.n;
+    var kwp = n * C.panelWatts / 1000, inv = inverterFor(kwp);
+    var faces = {}; idx.forEach(function (i) { faces[S.panels[i].segmentIndex] = 1; });
+    var nf = Math.max(1, Object.keys(faces).length);
+    var total = n * (P.panel + P.mountingPerPanel) + inv.price
+      + (p.batteryKwh ? P.batteries[p.batteryKwh] + (p.batteryKwh === 8 ? P.battery8Warranty : 0) : 0)
+      + P.installFirstRoof + P.installExtraRoof * (nf - 1)
+      + P.scaffoldPerSide * nf
+      + P.commissioning;
+    var kwh = kwhFor(idx), sv = savings(kwh, p.batteryKwh);
     return {
-      lines: lines, total: total, kwh: kwh, save: save, payback: save ? total / save : 0, monthly: monthly,
-      billNow: billNow, billAfter: billAfter, exportPay: exportPay, cut: billNow ? 1 - billAfter / billNow : 0,
-      life: save * C.systemLifeYears - total
+      total: total, kwh: kwh, kwp: kwp, inverter: inv, faces: nf,
+      save: sv.save, payback: sv.save > 0 ? total / sv.save : 0,
+      billNow: sv.billNow, billAfter: sv.billAfter, exportPay: sv.exportPay,
+      cut: sv.billNow ? Math.max(0, 1 - sv.billAfter / sv.billNow) : 0,
+      life: sv.save * C.systemLifeYears - total
     };
   }
 
   function renderResults() {
     if ($("results").hidden) return;
-    var q = quote(S.pkg), p = pkg(), kw = S.n * C.panelWatts / 1000, yrs = Math.round(C.financeMonths / 12);
+    var q = quote(S.pkg), p = pkg();
     var pct = function (x) { return Math.round(x * 100) + "%"; };
-    var years = function (x) { return x.toFixed(1) + " years"; };
-    // summary band
+    var years = function (x) { return x > 0 ? x.toFixed(1) + " years" : "n/a"; };
     $("rN").textContent = S.n + " panels";
-    $("pkgSize").textContent = "A " + kw.toFixed(1) + " kW system making about " + num(q.kwh) + " kWh a year. Priced as: " + p.name + ".";
+    $("pkgSize").textContent = "A " + q.kwp.toFixed(2) + " kW system of " + C.panelName + " with an EcoFlow PowerOcean inverter, making about " + num(q.kwh) + " kWh a year. Priced as: " + p.name + ".";
     tween($("sSave"), Math.round(q.save), function (v) { return money(v) + "/yr"; });
-    $("sPayback").textContent = "Pays back in about " + years(q.payback);
-    $("sPriceLbl").textContent = "Rough cost (" + (S.scaf ? "with" : "without") + " scaffolding)";
+    $("sPayback").textContent = q.payback > 0 ? "Pays back in about " + years(q.payback) : "";
     tween($("sPrice"), Math.round(q.total), money);
-    $("sMonthly").textContent = "or from " + money(q.monthly) + " a month";
     $("rCut").textContent = pct(q.cut);
     $("rBills").textContent = money(q.billNow) + " a year now, about " + money(q.billAfter) + " after";
     $("nOut2").textContent = S.n;
-    // package cards
     $("pkgs").innerHTML = C.packages.map(function (x) {
       var qq = quote(x.id), on = x.id === S.pkg;
       return '<label><input type="radio" name="pkg" value="' + x.id + '"' + (on ? " checked" : "") + '><div class="pk">' +
-        '<span class="pk-tag' + (x.recommended ? " hot" : "") + '">' + esc(x.tag || "Lowest price") + "</span>" +
+        '<span class="pk-tag' + (x.recommended ? " hot" : "") + '">' + esc(x.tag || "") + "</span>" +
         "<div><b>" + esc(x.name) + "</b><small>" + esc(x.blurb || "") + "</small></div>" +
-        "<div><strong>" + money(qq.total) + "</strong><em>or from " + money(qq.monthly) + " a month</em></div>" +
+        "<div><strong>" + money(qq.total) + "</strong><em>Estimated price</em></div>" +
         "<ul><li><span>Saves about</span><i>" + money(qq.save) + " a year</i></li>" +
         "<li><span>Pays for itself in</span><i>" + years(qq.payback) + "</i></li>" +
         "<li><span>Bill cut by</span><i>" + pct(qq.cut) + "</i></li></ul>" +
         '<div class="pk-pick"><span>' + (on ? "Selected" : "Choose this") + "</span></div></div></label>";
     }).join("");
-    // with / without scaffolding, both prices shown
-    var keep = S.scaf; S.scaf = true; var tOn = quote(S.pkg).total; S.scaf = false; var tOff = quote(S.pkg).total; S.scaf = keep;
-    $("scafSeg").innerHTML = [[1, "With scaffolding", tOn], [0, "Without scaffolding", tOff]].map(function (o) {
-      return '<label><input type="radio" name="scafopt" value="' + o[0] + '"' + (!!o[0] === !!S.scaf ? " checked" : "") + "><span>" + o[1] + "<small>" + money(o[2]) + "</small></span></label>";
-    }).join("");
-    $("ptypes").innerHTML = C.panelTypes.map(function (t) {
-      return '<label><input type="radio" name="ptype" value="' + t.id + '"' + (t.id === S.ptype ? " checked" : "") + "><span>" + esc(t.short || t.name) + "<small>" + money(t.pricePerPanel) + " a panel</small></span></label>";
-    }).join("");
-    // the numbers for the chosen package
-    $("pkgName").textContent = p.name + " · " + (ptype().short || ptype().name);
-    $("fTotalLbl").textContent = "Rough cost, " + (S.scaf ? "with" : "without") + " scaffolding";
+    $("pkgName").textContent = p.name;
     $("fTotal").textContent = money(q.total);
-    $("fMonthly").textContent = money(q.monthly) + " a month";
-    $("fMonthlyNote").textContent = "illustration over " + yrs + " years at " + C.financeApr + "% APR";
+    $("fGen").textContent = num(q.kwh) + " kWh";
+    $("fGenNote").textContent = "from " + S.n + " panels on your roof";
     $("fSave").textContent = money(q.save);
-    $("fSaveNote").textContent = "including " + money(q.exportPay) + " for power you export";
+    $("fSaveNote").textContent = "including about " + money(q.exportPay) + " for power you export";
     $("fPayback").textContent = years(q.payback);
     $("fLifeLbl").textContent = "Over " + C.systemLifeYears + " years";
     $("fLife").textContent = money(Math.max(0, q.life));
     $("fBill").textContent = money(q.billAfter) + " a year";
     $("fBillNote").textContent = "down from " + money(q.billNow) + " now";
-    $("breakdown").innerHTML = q.lines.map(function (l) { return "<tr><td>" + esc(l[0]) + "</td><td>" + money(l[1]) + "</td></tr>"; }).join("") +
-      "<tr><td>Total (0% VAT)</td><td>" + money(q.total) + "</td></tr>";
   }
 
   document.addEventListener("change", function (e) {
     if (e.target.name === "pkg") { S.pkg = e.target.value; renderResults(); }
-    if (e.target.name === "ptype") { S.ptype = e.target.value; renderResults(); }
-    if (e.target.name === "scafopt") { S.scaf = e.target.value === "1"; renderResults(); }
   });
 
   /* ---------- calendar: real opening hours, taken slots removed ---------- */
@@ -1188,13 +1384,13 @@
     var f = this, err = $("bookErr");
     err.textContent = "";
     if (!f.checkValidity()) { err.textContent = "Add your name, phone number and a valid email."; return; }
-    var q = quote(S.pkg);
+    var q = quote(S.pkg), p0 = pkg();
     var data = {
       name: $("cName").value, phone: $("cPhone").value, email: $("cEmail").value,
       call: S.mode === "callback" ? "Callback today" : dayLabel() + " " + S.time,
       address: S.address && S.address.label, postcode: S.postcode,
-      package: $("pkgName").textContent, panelType: ptype().name, panels: S.n, systemKw: (S.n * C.panelWatts / 1000).toFixed(2),
-      scaffolding: S.scaf ? "Yes" : "No", roughCost: Math.round(q.total),
+      package: p0.name, panels: S.n, systemKw: q.kwp.toFixed(2), inverterKw: q.inverter.kw, roofFaces: q.faces,
+      yearlyUseKwh: S.usage, estimatedPrice: Math.round(q.total),
       yearlyKwh: Math.round(q.kwh), yearlySavings: Math.round(q.save)
     };
     $("bookedText").textContent = S.mode === "callback"
@@ -1281,10 +1477,19 @@
   $$(".brand").forEach(function (b) { b.textContent = C.companyName; });
   $$(".phone-no").forEach(function (b) { b.textContent = C.phone; });
   $("installText").textContent = C.installText;
+  if (C.headline) $("headline").textContent = C.headline;
+  if (C.bookingUrl) {   // the client's own diary replaces the built-in calendar
+    $("bookLink").href = C.bookingUrl; $("bookLink").hidden = false; $("bookFlow").hidden = true;
+  }
   // the first screen plays a drone film; the photo sits behind it until the film loads
   if (C.heroPhoto) $("photo").style.backgroundImage = "url(" + JSON.stringify(C.heroPhoto) + ")";
   if (C.bookCallPhoto) { $("bookPhoto").style.backgroundImage = "url(" + JSON.stringify(C.bookCallPhoto) + ")"; $("bookPhoto").classList.add("has-img"); }
   if (LIVE) google().catch(function () {});
+  // read-only snapshot for testing in the browser console
+  window.solarState = function () {
+    return { centre: S.centre, map: gmap ? gmap.getCenter().toJSON() : null, usage: S.usage, n: S.n,
+      chosenFaces: chosen().map(function (i) { return S.panels[i].segmentIndex; }), exact: S.exact, address: S.address && S.address.label };
+  };
   // arriving from the website's postcode box: fill it in and start straight away
   var pcParam = new URLSearchParams(location.search).get("postcode");
   try { if (!pcParam) pcParam = sessionStorage.getItem("ms_postcode"); sessionStorage.removeItem("ms_postcode"); } catch (err) {}

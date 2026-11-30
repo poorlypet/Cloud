@@ -24,8 +24,8 @@
       <!-- 1. Address -->
       <div class="view" id="vAddress">
         <p class="lab"><i></i>Online solar quote</p>
-        <h1>See solar on <span class="hl">your</span> roof.</h1>
-        <p class="sub">Enter your postcode. We map your roof from above, lay the panels out and show you a price in about a minute.</p>
+        <h1 id="headline">See solar on <span class="hl">your</span> roof.</h1>
+        <p class="sub">Enter your postcode. We map your roof from above, lay the panels out and show you a price within a minute.</p>
         <div class="search-wrap">
           <form class="search" id="pcForm" novalidate>
             <label class="sr" for="postcode">Postcode</label>
@@ -45,9 +45,9 @@
 
       <!-- 2. Pin -->
       <div class="view" id="vPin" hidden>
-        <p class="lab"><i></i>Step 1 of 3</p>
+        <p class="lab"><i></i>Step 1 of 4</p>
         <h1>Pin your roof.</h1>
-        <p class="sub">Drag the map so the dot sits in the middle of your roof.</p>
+        <p class="sub">Check the dot sits in the middle of your roof. If it doesn't, drag the map until it does.</p>
         <fieldset class="htype">
           <legend>What type of home is it?</legend>
           <div class="seg">
@@ -57,16 +57,40 @@
             <label><input type="radio" name="htype" value="terrace"><span>Mid-terrace</span></label>
           </div>
         </fieldset>
+        <p class="pin-hint" id="pinHint" hidden>We couldn't pin your exact building from the address, so check the dot and drag the map onto your roof.</p>
         <div class="actions">
           <button class="round" type="button" data-go="address" aria-label="Back">&larr;</button>
-          <button class="btn" type="button" id="pinDone">Measure my roof <span aria-hidden="true">&rarr;</span></button>
+          <button class="btn" type="button" id="pinDone">Next <span aria-hidden="true">&rarr;</span></button>
         </div>
         <p class="err" id="pinErr" role="alert"></p>
       </div>
 
+      <!-- 2b. Electricity use -->
+      <div class="view" id="vUsage" hidden>
+        <p class="lab"><i></i>Step 2 of 4</p>
+        <h1>Your electricity use.</h1>
+        <p class="sub">We use this to size the system for your home. You'll find it on your bill or energy app.</p>
+        <div class="seg umode" role="radiogroup" aria-label="How would you like to tell us?">
+          <label><input type="radio" name="umode" value="kwh" checked><span>Yearly use (kWh)</span></label>
+          <label><input type="radio" name="umode" value="spend"><span>Monthly bill (&pound;)</span></label>
+        </div>
+        <form class="usage-edit" id="uForm" novalidate>
+          <label for="uIn" id="uLbl">Yearly electricity use in kWh</label>
+          <div class="house-row"><input id="uIn" type="number" inputmode="decimal" min="1" placeholder="e.g. 2700"></div>
+          <div class="presets" id="uPresets"></div>
+          <button type="submit" hidden></button>
+        </form>
+        <div class="actions">
+          <button class="round" type="button" id="usageBack" aria-label="Back">&larr;</button>
+          <button class="btn" type="button" id="usageDone">Measure my roof <span aria-hidden="true">&rarr;</span></button>
+        </div>
+        <p class="skip"><button type="button" class="link" id="usageSkip">Not sure? Use a typical home</button></p>
+        <p class="err" id="usageErr" role="alert"></p>
+      </div>
+
       <!-- 3. Analysing -->
       <div class="view" id="vAnalyse" hidden>
-        <p class="lab"><i></i>Step 2 of 3</p>
+        <p class="lab"><i></i>Step 3 of 4</p>
         <h1 class="analysing">Mapping <span>your roof.</span></h1>
         <p class="sub">Measuring each roof face, its angle and how much sun it gets.</p>
         <div class="spinner" aria-hidden="true"></div>
@@ -75,9 +99,10 @@
 
       <!-- 4. Suggestion -->
       <div class="view" id="vSuggest" hidden>
-        <p class="lab"><i></i>Step 3 of 3</p>
+        <p class="lab"><i></i>Step 4 of 4</p>
         <h1>We'd suggest <span class="hl" id="sugN">8 panels</span>.</h1>
         <p class="sub" id="sugLine"></p>
+        <p class="tap-hint" id="tapHint" hidden>Tap a space on the roof to add or remove a panel.</p>
         <p class="usage-line">For your <button type="button" class="link" id="usageBtn">~2,700 kWh</button> yearly electricity use</p>
         <form class="usage-edit" id="usageForm" hidden novalidate>
           <label for="usageIn">Yearly use in kWh (it's on your bill)</label>
@@ -101,7 +126,7 @@
   <section class="visual" id="visual">
     <div class="photo" id="photo">
       <video src="../assets/video/hero-orbit.mp4" poster="../assets/video/hero-orbit.jpg" autoplay muted loop playsinline></video>
-      <div class="photo-cap"><p class="lab"><i></i>Fitted by us</p><p>Real roofs across the Midlands.</p></div>
+      <div class="photo-cap"><p class="lab"><i></i>Our recent installations</p><p>Real roofs across the Midlands.</p></div>
     </div>
     <div class="map-holder" id="mapHolder">
       <div class="map" id="map" aria-label="Your roof"></div>
@@ -133,7 +158,7 @@
         <p class="sub" id="pkgSize"></p>
         <div class="rh-stats">
           <div><span>Estimated saving</span><strong id="sSave">£0</strong><em id="sPayback"></em></div>
-          <div><span id="sPriceLbl">Rough cost</span><strong id="sPrice">£0</strong><em id="sMonthly"></em></div>
+          <div><span id="sPriceLbl">Estimated price</span><strong id="sPrice">£0</strong><em id="sMonthly">Indicative, confirmed at your free consultation</em></div>
           <div><span>Electricity bill cut by</span><strong id="rCut">0%</strong><em id="rBills"></em></div>
         </div>
         <div class="rh-step"><span>Number of panels</span>
@@ -149,10 +174,6 @@
       <div class="res-head"><div><p class="lab"><i></i>Choose your package</p><h2>Solar on its own, or with a battery.</h2></div>
         <p class="fine">A battery stores the power you make in the day so you can use it in the evening.</p></div>
       <div class="pk-grid" id="pkgs"></div>
-      <div class="opts">
-        <div class="card"><h3>Scaffolding</h3><p>Most two-storey homes need it. Bungalows and some single-storey roofs don't.</p><div class="seg tight" id="scafSeg"></div></div>
-        <div class="card"><h3>Panel type</h3><p>Both carry the same warranty. All-black looks neater on the roof.</p><div class="seg tight" id="ptypes"></div></div>
-      </div>
     </section>
 
     <section class="res-two">
@@ -160,26 +181,24 @@
         <p class="lab"><i></i>Your numbers</p>
         <h2 id="pkgName"></h2>
         <div class="figs">
-          <div class="hot"><span id="fTotalLbl">Rough cost</span><strong id="fTotal"></strong><em>0% VAT on home solar</em></div>
-          <div><span>Or spread the cost</span><strong id="fMonthly"></strong><em id="fMonthlyNote"></em></div>
+          <div class="hot"><span id="fTotalLbl">Estimated price</span><strong id="fTotal"></strong><em>Indicative total, 0% VAT on home solar</em></div>
+          <div><span>Yearly generation</span><strong id="fGen"></strong><em id="fGenNote"></em></div>
           <div><span>Yearly saving</span><strong id="fSave"></strong><em id="fSaveNote"></em></div>
           <div><span>Pays for itself in</span><strong id="fPayback"></strong><em>then the savings are yours</em></div>
           <div><span id="fLifeLbl">Over 25 years</span><strong id="fLife"></strong><em>saving after the cost of the system</em></div>
           <div><span>Your electricity bill</span><strong id="fBill"></strong><em id="fBillNote"></em></div>
         </div>
-        <details class="breakdown" open>
-          <summary>Price breakdown</summary>
-          <table class="lines" id="breakdown"></table>
-        </details>
-        <p class="fine"><span id="installText"></span>. These are estimates from satellite data and test prices. Your fixed price is confirmed on the call.</p>
+        <p class="note-box" id="priceNote">This is an indicative price based on satellite data and the electricity use you gave us. Your price is confirmed after your free consultation, and the final amount may go up or down.</p>
+        <p class="fine"><span id="installText"></span>. Savings are estimates based on typical tariffs and your roof's sunlight.</p>
       </div>
 
       <div class="card book">
         <div class="book-photo" id="bookPhoto"></div>
         <p class="lab"><i></i>Next step</p>
-        <h2>Book a free call to lock in your price.</h2>
+        <h2>Book a call to arrange your free consultation.</h2>
         <div class="chips"><span class="chip dark">About 30 minutes</span><span class="chip">No obligation</span><span class="chip">No home visit</span></div>
 
+        <a class="btn wide book-link" id="bookLink" href="#" target="_blank" rel="noopener" hidden>Book a call to arrange your free consultation <span aria-hidden="true">&rarr;</span></a>
         <div id="bookFlow">
           <h3>Pick a day</h3>
           <div class="cal">

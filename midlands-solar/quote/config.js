@@ -1,6 +1,6 @@
 /* ============================================================
    Solar calculator settings. The only file you need to edit.
-   ALL PRICES BELOW ARE TEST VALUES. Replace them with your own.
+   Prices and tariff rates marked PLACEHOLDER need the client's real figures.
    ============================================================ */
 
 window.SOLAR_CONFIG = {
@@ -31,13 +31,15 @@ window.SOLAR_CONFIG = {
   aiRowMeters: 30,        // length of the row of homes shown to the AI
   aiTimeoutMs: 45000,
 
-  /* --- Panel types (TEST PRICES) -------------------------------- */
-  panelWatts: 440,
-  panelTypes: [
-    { id: "std",   name: "440W panels",           short: "Standard",  pricePerPanel: 180 },
-    { id: "black", name: "440W all-black panels", short: "All black", pricePerPanel: 215 }
-  ],
-  baseInstallPrice: 2400,   // inverter, labour, certification
+  /* --- Wording ---------------------------------------------------- */
+  // PLACEHOLDER headline: the client hasn't chosen the final wording yet.
+  headline: "See your roof's solar potential in under a minute.",
+
+  /* --- Panels ----------------------------------------------------
+     LONGi Hi-MO X10 480W all-black. The model suffix ("HVB"?) is still to be
+     confirmed with the client before it is named anywhere customers see it. */
+  panelWatts: 480,
+  panelName: "LONGi 480W all-black panels",
   minPanels: 4,
   /* Google measures a whole terrace or pair of semis as one roof, so for
      these house types only panels inside one house's width are used.
@@ -49,45 +51,74 @@ window.SOLAR_CONFIG = {
   detachedReachMeters: 9,     // detached homes: only trace roof within this distance of the pin
   flatRoofPitch: 10,          // roofs flatter than this (degrees) get panels lined up with the walls
   maxPanels: 30,
-  defaultUsageKwh: 2700,    // typical UK home, customer can change it
 
-  /* --- Scaffolding (TEST PRICE) --------------------------------- */
-  scaffoldingPrice: 850,
+  /* --- Internal price list ------------------------------------------
+     Customers only ever see ONE total. Every figure marked PLACEHOLDER
+     needs the real number from the client before going live. */
+  prices: {
+    panel: 110,                 // PLACEHOLDER: per LONGi 480W all-black panel
+    mountingPerPanel: 35,       // PLACEHOLDER: Fastensol roof-mounting kit, per panel
+    inverters: [                // EcoFlow PowerOcean 2. The smallest size at or above the array kWp is used.
+      { kw: 3.68, price: 1300 },  // PLACEHOLDER
+      { kw: 5,    price: 1500 },  // PLACEHOLDER
+      { kw: 6,    price: 1650 },  // PLACEHOLDER
+      { kw: 8,    price: 1900 },  // PLACEHOLDER
+      { kw: 10,   price: 2150 },  // PLACEHOLDER
+      { kw: 12,   price: 2400 }   // PLACEHOLDER
+    ],
+    batteries: { 5: 2600, 8: 3600 },   // PLACEHOLDER: EcoFlow PowerOcean battery, by kWh
+    battery8Warranty: 300,      // 15-year extended warranty, per 8 kWh battery (standard on 5 kWh)
+    installFirstRoof: 500,      // CONFIRM WITH CLIENT: labour for the first roof face
+    installExtraRoof: 200,      // CONFIRM WITH CLIENT: labour for each additional roof face
+    scaffoldPerSide: 500,       // ASSUMPTION: one side of scaffold per roof face that has panels
+    commissioning: 300          // DNO notification and MCS commissioning
+  },
 
-  /* --- Packages: the "type of solar" (TEST PRICES) -------------- */
+  /* --- Packages: the "type of solar" -------------------------------- */
   packages: [
-    { id: "solar", name: "Solar panels", blurb: "Panels and inverter. The lowest price to get started.",
-      batteryKwh: 0, batteryPrice: 0,
-      features: ["Runs your home on sunshine through the day", "Get paid for the power you don't use", "Add a battery any time later"] },
-    { id: "b5", name: "Solar + 5 kWh battery", blurb: "Stores the day's sun so you can use it in the evening.",
-      batteryKwh: 5, batteryPrice: 2900, recommended: true, tag: "Most popular",
-      features: ["Everything in Solar panels", "Use your own power after dark", "Top up on cheap overnight electricity"] },
-    { id: "b10", name: "Solar + 10 kWh battery", blurb: "The most independence from the grid and the biggest saving.",
-      batteryKwh: 10, batteryPrice: 4600, tag: "Biggest saving",
-      features: ["Everything in Solar panels", "Covers most evenings and mornings", "Best for bigger homes and electric cars"] }
+    { id: "solar", name: "Solar PV", blurb: "Panels and an EcoFlow inverter. The lowest price to get started.",
+      batteryKwh: 0, tag: "Lowest price" },
+    { id: "b5", name: "Solar PV + 5 kWh battery", blurb: "Stores the day's sun so you can use it in the evening.",
+      batteryKwh: 5, recommended: true, tag: "Most popular" },
+    { id: "b8", name: "Solar PV + 8 kWh battery", blurb: "More of your evenings and mornings run on your own power.",
+      batteryKwh: 8, tag: "Biggest saving" }
   ],
 
-  /* --- Electricity use presets on the roof step ----------------- */
+  /* --- Electricity use (asked after the address) --------------------- */
+  defaultUsageKwh: 2700,      // "Not sure": a typical UK home
   usagePresets: [
     { label: "Flat or small home", kwh: 1800 },
     { label: "Typical home", kwh: 2700 },
     { label: "Large home or EV", kwh: 4100 }
   ],
+  // turning a monthly bill into yearly kWh: (bill × 12 − standing charge) ÷ unit rate
+  standingChargePerDay: 0.53, // PLACEHOLDER: £ a day
   systemLifeYears: 25,
 
-  /* --- Finance (TEST VALUES) ------------------------------------ */
-  financeApr: 9.9,
-  financeMonths: 120,
-
-  /* --- Savings assumptions -------------------------------------- */
-  electricityPrice: 0.25,
-  exportPrice: 0.15,
-  selfUseNoBattery: 0.35,
-  selfUsePerBatteryKwh: 0.05,
-  selfUseMax: 0.85,
+  /* --- Tariffs and savings ---------------------------------------------
+     Solar PV on its own is costed on a standard tariff with SEG export.
+     Packages with a battery are costed on an Octopus Flux-style tariff:
+     cheap overnight charging, a pricier late-afternoon peak, and export
+     rates by time band. ALL RATES BELOW ARE PLACEHOLDERS: replace them with
+     the Flux rates and time bands the client supplied. */
+  standardTariff: { importRate: 0.25, exportRate: 0.15 },     // PLACEHOLDER (£/kWh)
+  flux: {                                                      // PLACEHOLDER (£/kWh)
+    offPeak: { start: "02:00", end: "05:00", importRate: 0.17, exportRate: 0.06 },
+    day:     {                               importRate: 0.28, exportRate: 0.17 },
+    peak:    { start: "16:00", end: "19:00", importRate: 0.39, exportRate: 0.29 }
+  },
+  directUseShare: 0.35,       // share of solar used as it's made, with no battery
+  daytimeUseShare: 0.45,      // most of a home's use that can fall in daylight
+  batteryUsable: 0.9,         // usable share of a battery's capacity
+  batterySolarDays: 0.75,     // share of days with enough spare sun to fill the battery
+  eveningUseShare: 0.6,       // share of grid use a charged battery can cover (evening and night)
+  solarCoverMax: 0.7,         // most of a year's use solar can cover, even with a battery (winter is dark)
   dcToAc: 0.85,
 
   /* --- Booking calendar ----------------------------------------- */
+  // Link to the diary (e.g. Dave's booking page). When set, the final button opens it
+  // instead of the built-in calendar below. Empty = use the built-in calendar.
+  bookingUrl: "",
   // One-hour calls, Monday to Friday, 9am to 5pm (the 16:00 call is the last one).
   callTimes: ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00"],
   callDays: [1, 2, 3, 4, 5],      // 0 = Sunday ... 6 = Saturday

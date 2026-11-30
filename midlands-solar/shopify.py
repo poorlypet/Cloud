@@ -29,6 +29,7 @@ PAGES = {"about.html": ("about", "About us"), "work.html": ("work", "Recent work
          "finance.html": ("finance", "Finance options"), "products.html": ("products", "Products"), "commercial.html": ("commercial", "Commercial solar"),
          "agricultural.html": ("agricultural", "Agricultural solar"), "contact.html": ("contact", "Contact us"), "get-quote.html": ("get-quote", "Free online solar quote")}
 PAGES["complaints.html"] = ("complaints", "Complaints")
+PAGES["ecoflow.html"] = ("ecoflow", "EcoFlow PowerOcean 2")
 for g in S.GRANTS:
     PAGES[g["file"]] = (g["file"][:-5], g["name"])
 

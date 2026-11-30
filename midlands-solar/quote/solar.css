@@ -330,3 +330,19 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .q-foot{background:#0A0A0A;color:#9A9A94;padding:18px max(20px,4vw) calc(18px + env(safe-area-inset-bottom,0px));font:400 12px/1.6 Satoshi,Arial,sans-serif}
 .q-foot p{margin:0 0 6px;max-width:980px}
 .q-foot a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+
+/* electricity use step */
+.umode{margin-top:22px}
+.umode label{flex:1 1 40%}
+.usage-edit .house-row input{font-size:17px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.presets .chip{cursor:pointer;border:1.5px solid transparent;color:var(--fg);transition:border-color .2s,background .2s}
+.presets .chip:hover{border-color:var(--ln)}
+.presets .chip.on{border-color:var(--o);background:rgba(242,103,39,.14)}
+.skip{margin-top:16px}
+.pin-hint{margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(242,103,39,.14);color:var(--fg);font-size:14.5px}
+.tap-hint{margin-top:8px;font-size:14px;color:var(--mu)}
+.roof-canvas.pickable{cursor:pointer}
+/* results: one indicative total */
+.note-box{margin-top:18px;padding:14px 16px;border-radius:14px;background:var(--surf);border-left:4px solid var(--o);font-size:14.5px;line-height:1.5}
+.book-link{margin-top:20px;display:flex}

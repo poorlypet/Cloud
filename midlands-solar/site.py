@@ -18,7 +18,12 @@ FCA_FOOTER = "Midlands Solar Installations Ltd (Financial Services Register No. 
 
 NAV = [("products.html", "Products"), ("work.html", "Our work"), ("funding.html", "Funding"), ("finance.html", "Finance"),
        ("commercial.html", "Business"), ("about.html", "About"), ("contact.html", "Contact")]
-AREAS = ["Birmingham", "Coventry", "Leicester", "Nottingham", "Derby", "Northampton", "Rugby", "Stoke-on-Trent", "Worcester", "Lincoln"]
+AREAS = ["Wolverhampton", "Walsall", "Cannock", "Staffordshire", "Telford", "Shropshire", "Stoke", "Birmingham", "Dudley"]
+# Accreditations to show as badges. Drop each logo at assets/img/badges/<slug>.png to replace the text badge.
+BADGES = [("napit", "NAPIT", "Registered electrical installer"), ("mcs", "MCS", "Certified solar PV and battery installer"),
+          ("safecontractor", "SafeContractor", "Health and safety accredited"), ("trustmark", "TrustMark", "Government-endorsed quality scheme"),
+          ("recc", "RECC", "Renewable Energy Consumer Code member"), ("iwa", "IWA", "Insurance-backed guarantee")]
+GUARANTEES = [("10", "year IWA insurance-backed guarantee"), ("15", "year parts and labour warranty"), ("30", "year panel warranty")]
 REVIEWS = [
     ("The installation was quick, tidy and hassle-free. We're already seeing the benefits on our energy bills.", "Emily R.", "Homeowner, Birmingham"),
     ("From quote to completion, everything was simple. The system looks great and performs even better.", "James M.", "Homeowner, Solihull"),
@@ -26,13 +31,13 @@ REVIEWS = [
     ("Solar has transformed the way we power our farm. It's efficient, reliable and future-proof.", "Tom P.", "Farmer, Warwickshire"),
 ]
 WHY = [
-    ("MCS certified", "The standard you need to be paid for power you send back to the grid."),
-    ("25-year panel warranty", "Your panels are covered for the long run."),
-    ("10+ years fitting solar", "More than a decade of roofs across the region."),
-    ("Rated 4.9 out of 5", "From the customers we've fitted for."),
+    ("MCS certified", "Installed to industry standards, so you can apply for Smart Export Guarantee payments."),
+    ("10-year IWA guarantee", "Insurance-backed, so your guarantee is protected."),
+    ("15-year parts and labour", "Cover on the system and on our workmanship."),
+    ("30-year panel warranty", "Your panels are covered for the long run."),
 ]
 FAQ_HOME = [
-    ("How much do solar panels cost?", "It depends on your roof, how many panels fit and whether you add a battery. The online quote measures your actual roof and shows a rough cost in about a minute. We then confirm a fixed price on a short call."),
+    ("How much does solar PV cost?", "It depends on your roof, how many panels fit and whether you add a battery. The online quote measures your actual roof and shows an estimated price within a minute. We confirm the price after a free consultation."),
     ("How long does installation take?", "Most home systems are fitted in one to two days. We handle the scaffolding, the electrical work and the paperwork for your network operator."),
     ("Do I need planning permission?", "Most home solar counts as permitted development, so no application is needed. Listed buildings, conservation areas and flats can be different. We check this for you before any work starts."),
     ("Is a battery worth adding?", "A battery stores the power you make in the day so you can use it in the evening, which usually raises your savings. The quote shows the figures with and without one."),
@@ -71,7 +76,7 @@ def hero(h1, lede, label="Show my roof"):
     return f'''<section class="hero" data-hero>
   <div class="hero-bg" id="mosaic" aria-hidden="true"></div><div class="hero-shade"></div>
   <div class="hero-in"><h1>{h1}</h1><p data-hin>{lede}</p>{pc(label, hin=True)}</div>
-  <div class="hero-foot" data-hin><span>MCS certified</span><span>Rated 4.9 out of 5</span><span>25-year panel warranty</span></div>
+  <div class="hero-foot" data-hin><span>MCS certified</span><span>10-year IWA guarantee</span><span>30-year panel warranty</span></div>
 </section>'''
 
 def phero(label, h1, lede, media, extra=""):
@@ -79,34 +84,43 @@ def phero(label, h1, lede, media, extra=""):
     return (f'<section class="scr phero" data-hero><div class="media" data-film>{media}</div>'
             f'<div>{lab(label)}<h1>{h1}</h1><p class="sub" data-hin>{lede}</p>{extra}</div></section>')
 
+def guarantees():
+    return '<div class="nums">' + "".join(f'<div><b data-count="{n}">{n}</b><span>{t}</span></div>' for n, t in GUARANTEES) + "</div>"
+
 def say():
-    nums = ('<div class="nums"><div><b data-count="4.9" data-d="1">4.9</b><span>out of 5 from our customers</span></div>'
-            '<div><b data-count="10" data-s="+">10+</b><span>years fitting solar</span></div>'
-            '<div><b data-count="25">25</b><span>year panel warranty</span></div></div>')
-    return (f'<section class="scr say bone">{lab("Midlands Solar")}<p class="big" data-words>We fit solar panels and batteries for homes, businesses and farms '
-            f'across the Midlands. You see your roof, your panels and your price before anyone picks up the phone.</p>{nums}</section>')
+    return (f'<section class="scr say bone">{lab("Midlands Solar")}<p class="big" data-words>We\'re a local, family-run business. Every system is designed by experienced '
+            f'electricians, and you see your roof, your panels and your price before anyone picks up the phone.</p>{guarantees()}</section>')
+
+def badges(skin="white"):
+    """Accreditation badges, the guarantees and what MCS means for the customer."""
+    def badge(slug, name, what):
+        p = f"assets/img/badges/{slug}.png"
+        mark = f'<img src="{p}" alt="{name}">' if os.path.exists(os.path.join(ROOT, p)) else f'<b>{name}</b>'
+        return f'<div class="badge" data-up>{mark}<span>{what}</span></div>'
+    return (f'<section class="scr {skin}" id="accreditations">{head("Accredited and insured", "Peace of mind,<br>built in.", sub("MCS-certified installations meet industry standards and let you apply for Smart Export Guarantee (SEG) payments for the power you export."))}'
+            f'<div class="badges">{"".join(badge(*b) for b in BADGES)}</div>{guarantees()}</section>')
 
 def demo():
     caps = [("Enter your postcode", "Pick your address and drop a pin on your roof."),
             ("See panels on your roof", "We measure your roof from satellite images and lay the panels out."),
-            ("Get your price", "A full price on screen, with and without a battery.")]
+            ("Get your price", "An estimated price on screen, with and without a battery.")]
     ch = "".join(f'<div class="cap{" on" if i == 0 else ""}"><b>STEP {i+1} OF 3</b><h3>{t}</h3><p class="sub">{s}</p></div>' for i, (t, s) in enumerate(caps))
     roof = ('<div class="roof"><img src="assets/img/home-5.jpg" alt="A roof we fitted with solar panels" data-r="img">'
             '<svg viewBox="0 0 1275 1700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
-            '<polygon data-r="roof" points="690,418 1272,1040 2,1022" fill="rgba(242,103,39,.14)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'
+            '<polygon data-r="roof" points="694,316 1266,1028 0,992" fill="rgba(242,103,39,.14)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>'
             '<g data-r="panels" fill="rgba(242,103,39,.5)" stroke="#F26727" stroke-width="6" stroke-linejoin="round">'
             '<polygon points="517,641 801,655 797,800 507,786"/><polygon points="357,778 648,795 640,957 330,938"/><polygon points="652,795 948,815 950,980 641,957"/></g></svg>'
             '<div class="roof-chip" data-r="chip"><i></i>Your home</div>'
             '<div class="roof-price" data-r="price"><div><span>Roof space used</span><b style="--f:72%"></b></div><div><span>Bill covered</span><b style="--f:58%"></b></div>'
             '<div class="o"><span>Your price</span><b style="--f:100%"></b></div></div></div>')
-    return (f'<section class="scr split blk" data-demo><div class="split-txt">{lab("Online quote")}<h2>Postcode to price<br>in about a minute.</h2>'
+    return (f'<section class="scr split blk" data-demo><div class="split-txt">{lab("Online quote")}<h2>Postcode to price<br>within a minute.</h2>'
             f'<div class="caps">{ch}</div><div class="bar"><i></i></div></div>{roof}</section>')
 
 def tiles():
-    fit = [("Solar panels", "All-black panels that sit flat and neat on your roof.", "products.html#panels", "home-2.jpg"),
-           ("Battery storage", "Store the power you make in the day and use it at night.", "products.html#batteries", "bat-ecoflow-3.jpg"),
-           ("Commercial", "Warehouses, offices and units that use power all day.", "commercial.html", "com-1.jpg"),
-           ("Farms", "Barns and farm buildings put to work.", "agricultural.html", "com-3.jpg")]
+    fit = [("Solar PV", "LONGi all-black panels that sit flat and neat on your roof.", "products.html#panels", "home-2.jpg"),
+           ("EcoFlow batteries", "Store the power you make in the day and use it at night.", "ecoflow.html", "bat-ecoflow-3.jpg"),
+           ("EV chargers", "Unlock cheaper overnight tariff rates for your car.", "products.html#ev", "home-4.jpg"),
+           ("How it works", "Panels, inverter and battery working together.", "products.html#how", "home-6.jpg")]
     t = "".join(f'<a href="{h}">{img(p, n)}<i>↗</i><div><h3>{n}</h3><p>{s}</p></div></a>' for n, s, h, p in fit)
     return f'<section class="scr flush blk" style="padding-bottom:0">{head("What we fit", "Panels, batteries and more.", tl("products.html", "All products"))}<div class="tiles">{t}</div></section>'
 
@@ -121,7 +135,7 @@ def strip(skin, label, h2, figs, right="", sid=""):
 HOME_STRIP = [fig(vid("fly-glades-1"), "Roof install", "Drone film"), fig(img("home-drone-1.jpg", "Solar panels on a house from above"), "Home solar", "From above", True),
               fig(img("home-1.jpg", "Solar panels on a house roof"), "Home solar", "All-black panels"), fig(vid("orbit-2"), "Home solar", "Drone film", True),
               fig(img("bat-ecoflow-1.jpg", "Battery fitted in a home"), "Battery storage", "EcoFlow"), fig(vid("fly-snowdon-1"), "Roof install", "Drone film"),
-              fig(vid("commercial"), "Commercial roof", "Drone film", True), fig(img("bat-sigen.jpg", "Battery fitted outside a home"), "Battery storage", "Sigenergy"),
+              fig(img("bat-ecoflow-3.jpg", "EcoFlow battery fitted in a garage"), "Battery storage", "EcoFlow"),
               fig(img("home-4.jpg", "Solar panels on a house roof"), "Home solar", "Finished roof")]
 
 def split(skin, label, h2, body, media, rev=False, sid=""):
@@ -132,8 +146,8 @@ def ticks(items): return '<ul class="ticks">' + "".join(f"<li>{x}</li>" for x in
 
 def about_block(skin="blk"):
     pts = '<div class="pts">' + "".join(f"<div><h3>{t}</h3><p>{s}</p></div>" for t, s in WHY) + "</div>"
-    return split(skin, "About us", "A Midlands installer,<br>start to finish.",
-                 sub("We design, fit and look after solar panels and battery storage for homes, businesses and farms.") + pts + tl("about.html", "More about us"),
+    return split(skin, "About us", "A local company<br>that cares.",
+                 sub("We're a small, family-run business. Our experienced electricians and roofers design and fit every system, and we look after it afterwards.") + pts + tl("about.html", "More about us"),
                  vid("fly-glades-2"))
 
 def cols(skin, label, h2, items, right="", note="", sid=""):
@@ -187,7 +201,7 @@ def formscr(skin, label, h2, text, kind="contact", tag="h2"):
              f'<a href="mailto:{EMAIL}"><span>Email</span>{EMAIL}</a></div>')
     return (f'<section class="scr formscr {skin}" id="contact"><div>{lab(label)}<{tag} class="h2" data-rise>{h2}</{tag}>{sub(text)}{lines}</div>{form(kind)}</section>')
 
-def end(h2="Let's get you<br>on solar.", p="Get a price online in about a minute, or speak to us."):
+def end(h2="Let's get you<br>on solar.", p="Get a price online within a minute, or speak to us."):
     return (f'<section class="scr end blk"><div class="sun" id="sun"></div><h2 data-rise>{h2}</h2><p>{p}</p>{pc()}'
             f'<a class="call" href="{PHONE_HREF}">or call {PHONE}</a></section>')
 
@@ -243,14 +257,14 @@ def h1(*lines): return "".join(f'<span class="ln"><span>{l}</span></span>' for l
 # ------------------------------------------------------------------ pages
 def home():
     body = "\n".join([
-        hero(h1("See solar", "on <em>your</em> roof."), "Solar panels and batteries, fitted across the Midlands. Enter your postcode for a price in about a minute."),
+        hero(h1("Your Roof.", "Your Solar.", "<em>Your Savings.</em>"), "See what your future looks like with solar and batteries in less than a minute."),
         say(), demo(), tiles(),
-        strip("bone", "Recent work", "Fitted by us.", HOME_STRIP, tl("work.html", "See all our work")),
-        about_block(), voices(), pay(),
+        strip("bone", "Recent work", "Our recent installations.", HOME_STRIP, tl("work.html", "See all our work")),
+        about_block(), badges(), voices(), pay(),
         formscr("bone", "Contact us", "Rather talk<br>to someone?", "Leave your details and we'll call you back, or ring us now."),
         end()])
     page("index.html", "Solar panels and batteries across the Midlands | Midlands Solar Installations",
-         "Solar panels and battery storage fitted across the Midlands. See panels on your own roof and get a price online in about a minute.", body)
+         "Solar panels and battery storage fitted across the Midlands. See panels on your own roof and get a price online within a minute.", body)
 
 def landing():
     body = "\n".join([
@@ -263,28 +277,27 @@ def landing():
         strip("blk", "Recent work", "Homes we've fitted.", HOME_STRIP),
         voices(), faq("blk", "Common questions", "Before you start.", FAQ_HOME),
         formscr("bone", "Prefer a call?", "We'll ring<br>you back.", "Leave your number and we'll call when it suits you.", "callback"),
-        end("Ready when<br>you are.", "It takes about a minute, and you'll see your own roof with panels on it.")])
-    page("get-quote.html", "Free online solar quote | Midlands Solar Installations", "See solar panels on your own roof and get a price in about a minute.", body, landing=True)
+        end("Ready when<br>you are.", "It takes less than a minute, and you'll see your own roof with panels on it.")])
+    page("get-quote.html", "Free online solar quote | Midlands Solar Installations", "See solar panels on your own roof and get a price within a minute.", body, landing=True)
 
 def about():
     towns = " <i>·</i> ".join(AREAS)
-    nums = ('<div class="nums"><div><b data-count="10" data-s="+">10+</b><span>years fitting solar</span></div>'
-            '<div><b data-count="4.9" data-d="1">4.9</b><span>out of 5 from our customers</span></div><div><b>MCS</b><span>certified installer</span></div></div>')
     body = "\n".join([
-        phero("About us", h1("Renewable energy,", "<em>done properly.</em>"), "Midlands Solar was set up to make switching to solar simpler, clearer and more dependable for homes and businesses across the region.", vid("wide-snowdon-1", True)),
-        split("bone", "Our story", "A local team,<br>built on trust.",
-              sub("We started Midlands Solar because buying solar was harder than it should be: pushy sales visits, vague numbers and installers you never heard from again.")
-              + sub("We do it differently. Straight advice about what your roof can do, a system designed around how you use electricity, and the same Midlands team for the install and everything after it.")
+        phero("About us", h1("Local installers", "<em>that care.</em>"), "A small, local, family-run business. Our experienced electricians and roofers design and install every system.", vid("wide-snowdon-1", True)),
+        split("bone", "Our story", "Small, local and<br>family-run.",
+              sub("We're a family business based in the Midlands. The people who design your system are experienced electricians, and the people who fit it are our own electricians and roofers.")
+              + sub("Every system comes with a 15-year parts and labour warranty, and we're on hand long after the install.")
               + f'<div class="btns">{btn("quote/index.html", "Get my quote")}</div>', vid("fly-snowdon-2")),
-        cols("blk", "What we stand for", "A better way to buy solar.", [
-            {"k": "01", "h": "Honest advice", "p": "Recommendations based on your property, your usage and your goals. If solar won't pay back for you, we'll say so."},
-            {"k": "02", "h": "Careful installs", "p": "Tidy cable runs, properly fixed panels and a system set up to perform for decades, not just on handover day."},
-            {"k": "03", "h": "Local support", "p": "Aftercare, servicing and upgrades from a team based in the Midlands, on the end of the phone when you need us."}]),
-        f'<section class="scr bone">{lab("Where we work")}<p class="towns" data-up>{towns} <i>·</i> and everywhere between.</p>{nums}</section>',
+        cols("blk", "How we work", "Three promises.", [
+            {"k": "01", "h": "Honest advice", "p": "If solar doesn't suit your property, we'll tell you, and talk you through your options."},
+            {"k": "02", "h": "Quality installations", "p": "Installed carefully, to the relevant standards, with attention to how it looks and how it performs for years to come."},
+            {"k": "03", "h": "Local support", "p": "We monitor systems daily and we're here to help with any questions or issues."}]),
+        f'<section class="scr bone">{lab("Where we work")}<p class="towns" data-up>{towns}</p>{guarantees()}</section>',
+        badges("white"),
         voices("blk"),
-        formscr("bone", "Contact us", "Talk to<br>the team.", "Ask a question, check we cover your area, or book a survey."),
+        formscr("bone", "Contact us", "Talk to<br>the team.", "Ask a question or book a free consultation."),
         end()])
-    page("about.html", "About us | Midlands Solar Installations", "A Midlands-based team fitting solar panels and batteries for homes, businesses and farms.", body, "about.html")
+    page("about.html", "About us | Midlands Solar Installations", "A small, local, family-run solar PV and battery installer. Systems designed and fitted by experienced electricians and roofers.", body, "about.html")
 
 def work():
     homes = [fig(vid("fly-glades-1"), "Roof install", "Drone film"), fig(img("home-drone-1.jpg", "Solar across two roof faces"), "Solar across two roof faces", "", True),
@@ -302,7 +315,7 @@ def work():
         strip("bone", "Homes", "Solar on homes.", homes), strip("blk", "Batteries and inverters", "Storage we've fitted.", bats),
         strip("bone", "Commercial", "Bigger roofs.", coms, tl("commercial.html", "Commercial solar")),
         voices("blk"),
-        end("Want yours to<br>look like this?", "Enter your postcode and see panels on your own roof in about a minute.")])
+        end("Want yours to<br>look like this?", "Enter your postcode and see panels on your own roof within a minute.")])
     page("work.html", "Recent work and reviews | Midlands Solar Installations", "Photos and drone films of recent solar panel and battery installations across the Midlands, and what our customers say.", body, "work.html")
 
 # ------------------------------------------------------------------ funding and grants
@@ -323,46 +336,24 @@ GRANTS = [
      "short": "Your energy supplier pays you for the spare power you send back to the grid.",
      "lede": "When your panels make more than you're using, the spare power goes to the grid. Under the Smart Export Guarantee an energy supplier pays you for every unit.",
      "facts": [("Who gets it", "Any home with an MCS install"), ("What you get", "Paid per unit exported"), ("Paid by", "Your chosen supplier")],
-     "how": [("We fit and certify", "After the install you receive an MCS certificate for your system."), ("You pick a tariff", "Compare export tariffs and apply to the supplier you choose. It doesn't have to be your own supplier."),
+     "how": [("We fit and certify", "Your installation meets the relevant standards, and you get a handover pack with everything you need to apply."), ("You pick a tariff", "Compare export tariffs and apply to the supplier you choose. It doesn't have to be your own supplier."),
              ("You get paid", "Your smart meter records what you export and the supplier pays you for it.")],
      "who_h": "What you need.", "who_p": "Most homes we fit qualify straight away.",
-     "who": ["An MCS-certified installation (ours are)", "A smart meter that records exports every half hour", "A system of up to 5MW, which covers every home", "Rates differ between suppliers, so it pays to compare"],
+     "who": ["An MCS-certified installation (ours are)", "The handover pack we give you, with the information you need to apply", "A smart meter that records exports every half hour", "Rates differ between suppliers, so it pays to compare"],
      "faq": [("How much will I be paid?", "It depends on the tariff. Suppliers set their own rates, and some pay much more than others, especially to their own customers."),
              ("Do I have to switch supplier?", "No. You can keep your current supplier for the power you buy and use a different one for export."),
              ("Is a battery still worth it?", "Usually. A battery lets you use more of your own power, which is worth more per unit than exporting it. The quote shows both.")]},
     {"file": "grant-warm-homes-loans.html", "tag": "Most homeowners", "big": "Loans", "name": "Warm Homes Plan loans",
      "short": "Government-backed, lower-cost loans for solar panels and batteries.",
      "lede": "The government's Warm Homes Plan includes government-backed loans, at reduced interest, to help homeowners pay for solar panels and battery storage.",
-     "facts": [("Who it's for", "Homeowners who don't qualify for a grant"), ("What it is", "A reduced-rate loan"), ("Offered through", "Participating lenders")],
+     "facts": [("Who it's for", "Homeowners"), ("What it is", "A government-backed, reduced-rate loan"), ("Offered through", "Participating lenders")],
      "how": [("Get your price", "Start with a quote so you know what your system costs."), ("We check what's open", "The loans are offered through participating lenders. We'll tell you what is available when you enquire."),
              ("Apply to the lender", "The lender carries out its own checks and sets the terms.")],
-     "who_h": "Who it's aimed at.", "who_p": "The loans are for households that can't get a grant but would rather not pay in one go.",
+     "who_h": "Who it's aimed at.", "who_p": "The loans are for homeowners who would rather spread the cost than pay in one go.",
      "who": ["Owner-occupiers, and private landlords", "Solar panels, battery storage and heat pumps", "Subject to the lender's own checks", "Details are still being rolled out, so ask us for the latest"],
      "faq": [("Is it free money?", "No. It is a loan that you repay, at a lower interest rate than a normal loan because the government subsidises it."),
              ("Is it open now?", "The scheme is being introduced in stages through participating lenders. Ask us and we'll tell you where it stands when you enquire."),
              ("Can I use your finance instead?", "Yes. See our finance page for the ways to spread the cost with us.")]},
-    {"file": "grant-warm-homes-local-grant.html", "tag": "Income and EPC based", "big": "Grant", "name": "Warm Homes: Local Grant",
-     "short": "Funded energy upgrades, which can include solar, for lower-income homes with a low energy rating.",
-     "lede": "A government grant, run by local councils, that pays for energy upgrades in lower-income homes. Solar panels are one of the upgrades it can cover.",
-     "facts": [("Who it's for", "Household income of £36,000 or less"), ("Your home", "Energy rating of D, E, F or G"), ("Run by", "Your local council")],
-     "how": [("Check on GOV.UK", "Use the government's online checker to see if your household and home qualify."), ("Your council contacts you", "If you're eligible, the council gets in touch and arranges a home survey."),
-             ("Upgrades are fitted", "The council decides which upgrades suit your home and arranges the work.")],
-     "who_h": "Who qualifies.", "who_p": "You need a privately owned home in England with a low energy rating, and to meet one of the income rules.",
-     "who": ["You own your home, or rent it from a private landlord", "Energy rating (EPC) of D to G", "Household income of £36,000 or less, or on certain benefits, or in an eligible postcode", "Funding is limited and not every council is taking applications"],
-     "faq": [("Will it definitely pay for solar?", "Not always. The council's surveyor decides which upgrades suit your home. Solar panels are on the list, alongside insulation and heat pumps."),
-             ("Can you apply for me?", "The application goes through GOV.UK and your council, not through us. We can tell you whether it looks worth applying before you pay for anything."),
-             ("What if I don't qualify?", "Most homes don't. You still get 0% VAT and export payments, and you can spread the cost.")]},
-    {"file": "grant-eco4.html", "tag": "Benefits based", "big": "ECO4", "name": "ECO4 and energy supplier schemes",
-     "short": "The supplier-funded scheme that paid for upgrades in low-income homes. Now winding down.",
-     "lede": "Under the Energy Company Obligation, larger energy suppliers paid for upgrades, sometimes including solar, in low-income homes. The scheme is being wound down.",
-     "facts": [("Who it was for", "Households on certain benefits"), ("Status", "Closing to new applications"), ("Look at instead", "Warm Homes: Local Grant")],
-     "how": [("Already applied?", "If you have an application in progress, speak to the supplier or installer handling it."), ("Starting now?", "Check the Warm Homes: Local Grant first. It is the main route for funded upgrades."),
-             ("Not eligible?", "You still get 0% VAT and export payments on a system you pay for.")],
-     "who_h": "Where it stands.", "who_p": "ECO4 was the fourth round of the scheme. The government has said it will not be replaced like for like.",
-     "who": ["It covered homes on means-tested benefits with a low energy rating", "Solar was only funded alongside other upgrades", "New applications are no longer being taken by most suppliers", "We'll tell you if anything else is open for your address"],
-     "faq": [("Can I still get free solar through ECO4?", "For most people, no. Suppliers have stopped taking new applications as the scheme ends."),
-             ("What replaced it?", "There is no direct replacement. The Warm Homes: Local Grant is now the main scheme for lower-income households in England."),
-             ("Is anyone offering 'free solar' genuine?", "Be careful. Fully funded solar only comes through official schemes with strict rules. If someone promises it to everyone, ask which scheme it is.")]},
 ]
 
 def gcard(g, link=True):
@@ -371,18 +362,17 @@ def gcard(g, link=True):
 
 def funding():
     body = "\n".join([
-        phero("Government funding", h1("Help with the", "<em>cost of solar.</em>"), "There's no single solar grant for everyone, but every home gets some help and some homes get a lot. Tap any scheme to see how it works.", vid("wide-glades-1", True)),
-        f'<section class="scr bone">{head("For most homes", "Help you can get now.", sub("These apply to almost everyone. No means test."))}<div class="gcards" style="--n:3">{"".join(gcard(g) for g in GRANTS[:3])}</div></section>',
-        f'<section class="scr blk">{head("If you qualify", "Grants for some households.", sub("Aimed at lower-income homes and homes that are expensive to heat."))}<div class="gcards" style="--n:2">{"".join(gcard(g) for g in GRANTS[3:])}</div>'
-        '<p class="note">This is a guide, not financial advice. Schemes change and some depend on your council. We confirm exactly what you can claim when we quote.</p></section>',
+        phero("Government funding", h1("Help with the", "<em>cost of solar.</em>"), "Every home gets some help with the cost of solar PV and batteries. Tap any scheme to see how it works.", vid("wide-glades-1", True)),
+        f'<section class="scr bone">{head("For most homes", "Help you can get now.", sub("These apply to almost every home. No means test."))}<div class="gcards" style="--n:3">{"".join(gcard(g) for g in GRANTS)}</div>'
+        f'<p class="note">This is a guide, not financial advice. Schemes change. We confirm exactly what applies when we quote.</p><div class="btns" style="margin-top:18px">{btn("quote/index.html", "Get my quote")}<a class="tl" href="{PHONE_HREF}">Call {PHONE}</a></div></section>',
         faq("bone", "Questions", "Funding, answered.", [
-            ("Is there a free solar panel scheme?", "Not for everyone. Fully funded solar is limited to households that meet income, benefits or energy-rating rules. Most customers pay for their system and benefit from 0% VAT and export payments."),
+            ("Is there a free solar panel scheme?", "No. Most customers pay for their system, benefit from 0% VAT and export payments, and many spread the cost with a loan or finance."),
             ("Do I have to apply for 0% VAT?", "No. It applies automatically to solar panels and batteries fitted to homes, and it's already in the price we quote."),
-            ("How do I get paid for exported power?", "After your install you receive an MCS certificate. You choose an export tariff from a supplier and they pay you for what your smart meter records going back to the grid."),
-            ("Can you check what I qualify for?", "Yes. Tell us your postcode and a little about your household and we'll tell you which schemes are open to you.")]),
-        formscr("blk", "Check what you qualify for", "Ask us about<br>funding.", "Tell us a little about your home and we'll tell you which schemes are open to you."),
+            ("How do I get paid for exported power?", "Your installation meets the relevant standards and you get a handover pack with the information you need. You choose an export tariff from a supplier and they pay you for what your smart meter records going back to the grid."),
+            ("Can you check what applies to me?", "Yes. Tell us your postcode and a little about your home and we'll talk you through it.")]),
+        formscr("blk", "Ask us about funding", "Request a quote<br>or call us.", "Tell us a little about your home and we'll talk you through the options."),
         end("Start with<br>your price.", "See what solar would cost for your roof, then we'll tell you what funding applies.")])
-    page("funding.html", "Government funding and grants for solar panels | Midlands Solar Installations", "0% VAT, Smart Export Guarantee payments, Warm Homes grants and loans for solar panels: what's available and who qualifies.", body, "funding.html")
+    page("funding.html", "Government funding and grants for solar panels | Midlands Solar Installations", "0% VAT, Smart Export Guarantee payments and Warm Homes Plan loans for solar PV and batteries.", body, "funding.html")
 
 def grants():
     for g in GRANTS:
@@ -404,11 +394,11 @@ def grants():
 LENDER = {
     "Lender": "Hometree Finance, a trading name of HTG Finance Limited",
     "Authorised and regulated by": "Financial Conduct Authority",
-    "Lender's FCA number": None,
+    "Lender's Financial Services Register No.": "825534",
     "Representative APR": None,
     "Loan terms available": None,
-    "Deposit": None,
-    "Our FCA number (as credit broker)": None,
+    "Deposit": "25% on acceptance",
+    "Midlands Solar Installations Ltd": "Introducer Appointed Representative, Financial Services Register No. 1055516",
 }
 REP_EXAMPLE = None  # the lender's representative example wording, once supplied
 
@@ -439,12 +429,12 @@ def finance():
     rows = "".join(f"<div><dt>{k}</dt><dd>{v or tbc}</dd></div>" for k, v in LENDER.items())
     lender = (f'<section class="scr formscr bone" id="lender"><div>{lab("Who provides the finance")}<h2 data-rise>Your lender.</h2>'
               + sub("We arrange finance through a regulated lender. The lender makes the lending decision and you sign your agreement with them, not with us.")
-              + sub("Midlands Solar Installations Ltd acts as a credit broker, not a lender.")
+              + sub("Midlands Solar Installations Ltd is an Introducer Appointed Representative of Hometree Finance. We are not a lender.")
               + f'</div><div class="gcard" data-up><span class="tag">Lender details</span><dl>{rows}</dl>'
               + f'<p style="font-size:14.5px">{REP_EXAMPLE or "Representative example: " + tbc}</p></div></section>')
-    ways = [("Option 1", "Pay in full", "The lowest overall cost. A deposit secures your install date, with the balance due once the system is fitted and working.", ""),
+    ways = [("Option 1", "Pay in full", "The lowest overall cost. A 25% deposit on acceptance, with the remaining balance on completion of the installation.", ""),
             ("Option 2", "Spread the cost", "Pay monthly instead of all at once. We show the monthly payment next to your expected monthly saving.", '<a class="tl" href="#lender">About the lender <i>→</i></a>'),
-            ("Option 3", "Grants and funding", "Some households qualify for help with the cost. We check what's open for your address.", tl("funding.html", "Government funding"))]
+            ("Option 3", "Warm Homes Plan loan", "Government-backed loans to help homeowners pay for solar PV and batteries.", tl("grant-warm-homes-loans.html", "About the loans"))]
     cards = "".join(f'<div class="gcard" data-up><span class="tag">{k}</span><h3>{h}</h3><p>{p}</p>{l}</div>' for k, h, p, l in ways)
     hero_ = phero("Finance options", h1("Spread the cost", "<em>of solar.</em>"), "Pay in one go or pay monthly. We show you the figures for both, side by side with what the system should save you.",
                   vid("wide-glades-3", True), f'<div class="btns" data-hin>{btn("quote/index.html", "See my numbers")}<a class="tl" href="#lender">About the lender <i>→</i></a></div>')
@@ -459,7 +449,7 @@ def finance():
         lender,
         complaints_section("blk"),
         faq("bone", "Questions", "Paying for solar.", [
-            ("When do I pay?", "If you pay in full, a deposit secures your install date and the balance is due once the system is installed and working. If you spread the cost, your agreement with the lender sets out the payment dates."),
+            ("When do I pay?", "A 25% deposit on acceptance, and the remaining balance on completion of the installation. If you spread the cost, your agreement with the lender sets out the payment dates."),
             ("Will the savings cover a monthly payment?", "It depends on your roof, your usage and the term you choose. We show the expected monthly saving next to the monthly payment so you can compare them directly."),
             ("Who am I borrowing from?", "Hometree Finance, a trading name of HTG Finance Limited. They carry out the credit check and you sign your agreement with them."),
             ("Does a battery change the numbers?", "Usually, yes. A battery costs more up front but lets you use more of your own power, which raises the saving. The quote shows both versions.")]),
@@ -479,33 +469,72 @@ def shot(slug, fallback, alt):
 def prod(slug, name, desc, fallback, alt):
     return f'<figure class="prod" data-tilt><div class="back"></div>{shot(slug, fallback, alt)}<figcaption class="txt"><h3>{name}</h3><p>{desc}</p></figcaption></figure>'
 
+ECOFLOW_FEATURES = [("15-year warranties", "Long cover on the inverter and batteries."),
+                    ("Built-in AI", "Learns your routine and plans around tariffs and the weather."),
+                    ("Stackable batteries", "5kWh and 8kWh modules. Add more later as your needs grow."),
+                    ("Smart design", "One neat system for your panels, battery and home, run from one app."),
+                    ("Built-in safety", "Fire suppression and temperature regulation built in.")]
+
+def how_it_works(skin="blk", sid="how"):
+    return cols(skin, "How the system works", "From sunlight to your sockets.", [
+        {"k": "01", "h": "Panels make power", "p": "Solar PV panels turn daylight into DC electricity."},
+        {"k": "02", "h": "The inverter converts it", "p": "The inverter converts the DC electricity into AC, the kind your home uses."},
+        {"k": "03", "h": "The battery stores the surplus", "p": "What you don't use straight away is stored for later, including at night."},
+        {"k": "04", "h": "Watch it working", "p": "Compatible AI settings use your routine, tariff rates and the weather forecast to decide when to use, store, import and export power."}], sid=sid)
+
+def ev_chargers(skin="bone"):
+    ev = [("Hypervolt Home 3 Pro", "From £1,200", "Supplied and fitted."), ("Ohme", "Price on request", "Supplied and fitted."), ("Rolec EVO 7.4kW", "From £1,000", "Supplied and fitted.")]
+    cards = "".join(f'<div class="gcard" data-up><span class="tag">EV charger</span><h3>{n}</h3><div class="big">{p}</div><p>{d}</p></div>' for n, p, d in ev)
+    return (f'<section class="scr {skin}" id="ev">{head("EV chargers", "Cheaper miles,<br>overnight.", sub("Add an EV charger to unlock even cheaper overnight tariff rates."))}'
+            f'<div class="gcards" style="--n:3">{cards}</div><div class="btns" style="margin-top:18px">{btn("#contact", "Ask about an EV charger")}</div></section>')
+
+def backup(skin="white"):
+    return cols(skin, "Backup power", "Keep the lights on<br>in a power cut.", [
+        {"k": "BUILT IN", "h": "On larger EcoFlow inverters", "p": "Some larger EcoFlow PowerOcean inverters have backup built in."},
+        {"k": "ADD-ON", "h": "External backup gateway", "p": "For other systems we can fit an external backup gateway."},
+        {"k": "YOUR HOME", "h": "We'll confirm what suits you", "p": "We'll confirm the right backup option for your system at your free consultation."}])
+
 def products():
-    bats = [prod(*b) for b in [
-        ("ecoflow", "EcoFlow", "Slim, stackable tower. Add modules later.", "bat-ecoflow-3.jpg", "EcoFlow battery"),
+    others = [prod(*b) for b in [
         ("fox-ess", "Fox ESS", "Wall-mounted inverter and battery packs.", "bat-fox.jpg", "Fox ESS inverter and batteries"),
         ("sunsynk", "Sunsynk", "Hybrid inverter with backup power options.", "bat-sunsynk.jpg", "Sunsynk inverter and batteries"),
         ("sigenergy", "Sigenergy", "Inverter and battery in a single cabinet.", "bat-sigen.jpg", "Sigenergy battery"),
         ("growatt", "Growatt", "Widely used, with a clear monitoring app.", "bat-growatt.jpg", "Growatt inverter and batteries"),
         ("hanchu", "Hanchu", "Compact storage for homes with less space.", "bat-hanchu.jpg", "Hanchu inverter and battery")]]
-    rest = "".join(f'<figure data-tilt data-up>{shot(slug, fb, alt)}<figcaption><b>{k}</b><h3>{h}</h3><p>{p}</p></figcaption></figure>' for slug, k, h, p, fb, alt in [
-        ("inverter", "INVERTER", "The part that does the work", "Turns your panels' output into power your home can use. We size it to your array and leave room for a battery.", "inv-fox.jpg", "Inverter on a wall"),
-        ("monitoring", "MONITORING", "Watch it working", "An app on your phone shows what you're making, using, storing and exporting, live.", "bat-growatt.jpg", "Inverter and batteries"),
-        ("ev-charger", "EV CHARGER", "Charge the car on sunshine", "Add a home charger that uses your spare solar power before it goes to the grid.", "bat-outdoor.jpg", "Outdoor unit")])
-    panels = (f'<section class="scr split bone" id="panels"><div class="pstage" data-tilt>{shot("panel", "home-1.jpg", "All-black solar panels")}</div>'
-              f'<div class="split-txt">{lab("Solar panels")}<h2 data-rise>All-black panels that look right on a house.</h2>'
-              + sub("High-efficiency panels with black frames and black backing, so the array reads as one clean block on your roof.")
-              + ticks(["Laid out around your roof's shape, vents and windows", "Fixed to the rafters, with the roof made good around every bracket", "Product warranties of 25 years"])
+    ecoflow = (f'<section class="scr split bone" id="batteries"><div class="pstage" data-tilt>{shot("ecoflow", "bat-ecoflow-1.jpg", "EcoFlow PowerOcean 2 battery and inverter")}</div>'
+               f'<div class="split-txt">{lab("Battery storage")}<h2 data-rise>EcoFlow PowerOcean 2.</h2>'
+               + sub("Our lead battery and inverter system. Inverters from 3.68kW to 12kW, with 5kWh and 8kWh batteries.")
+               + ticks([f"<b>{t}.</b> {d}" for t, d in ECOFLOW_FEATURES])
+               + f'<div class="btns">{btn("ecoflow.html", "More about EcoFlow")}</div></div></section>')
+    panels = (f'<section class="scr split white rev" id="panels"><div class="pstage" data-tilt>{shot("panel", "home-1.jpg", "LONGi all-black solar panels")}</div>'
+              f'<div class="split-txt">{lab("Solar PV")}<h2 data-rise>LONGi Hi-MO X10 480W, all black.</h2>'
+              + sub("High-efficiency all-black panels, laid out around your roof's shape, vents and windows.")
+              + ticks(["Brackets fixed to the rafters", "Proper flashings fitted around each fixing", "Tiles notched where needed, so they sit flat", "Bird protection fitted as standard"])
               + f'<div class="btns">{btn("quote/index.html", "See them on my roof")}</div></div></section>')
     body = "\n".join([
-        phero("Products we fit", h1("Good kit,", "<em>fitted properly.</em>"), "We choose equipment we'd put on our own homes, and match it to your roof and how you use power.", vid("wide-snowdon-2", True)),
-        panels,
-        f'<section class="scr flush work bone" id="batteries" data-xpin>{head("Battery storage", "Use your own power after dark.", sub("A battery stores what your panels make in the day. These are makes we fit."))}'
-        f'<div class="track" data-track>{"".join(bats)}</div></section>',
-        f'<section class="scr bone" id="inverters">{head("The rest of the system", "Inverters, monitoring and EV chargers.")}<div class="sys">{rest}</div></section>',
+        phero("Products we fit", h1("The best products,", "<em>chosen by the best installers.</em>"), "Every system is designed and installed by our experienced electricians and roofers to suit your property.", vid("wide-snowdon-2", True)),
+        ecoflow, panels, how_it_works("blk"), backup("white"), ev_chargers("bone"),
+        f'<section class="scr flush work white" data-xpin>{head("Other systems", "Other batteries we fit.", sub("EcoFlow is our first choice. We can also fit these."))}'
+        f'<div class="track" data-track>{"".join(others)}</div></section>',
         formscr("blk", "Not sure what you need?", "Ask us what<br>suits your home.", "Tell us about your home and how you use power and we'll recommend a setup."),
         end("See what fits<br>your roof.", "The quote shows how many panels your roof takes and what a battery would add.")])
-    page("products.html", "Solar panels, batteries and inverters we fit | Midlands Solar Installations", "The solar panels, battery storage, inverters and EV chargers Midlands Solar installs.", body, "products.html")
+    page("products.html", "Solar PV, batteries and EV chargers we fit | Midlands Solar Installations", "EcoFlow PowerOcean 2 batteries, LONGi solar PV panels and EV chargers, designed and installed by experienced electricians and roofers.", body, "products.html")
 
+def ecoflow():
+    feats = "".join(f'<div class="gcard" data-up><span class="tag">EcoFlow</span><h3>{t}</h3><p>{d}</p></div>' for t, d in ECOFLOW_FEATURES)
+    body = "\n".join([
+        phero("EcoFlow PowerOcean 2", h1("Smart storage,", "<em>built to last.</em>"), "The battery and inverter system we recommend first, with 15-year warranties.", vid("wide-glades-2", True),
+              f'<div class="btns" data-hin>{btn("quote/index.html", "Get my quote")}<a class="tl" href="#contact">Ask a question <i>→</i></a></div>'),
+        f'<section class="scr bone">{head("Why EcoFlow", "Five reasons we fit it.")}<div class="gcards eco" style="--n:3">{feats}</div></section>',
+        split("blk", "Sizes", "Sized to your home.",
+              sub("We match the inverter to your panels and the battery to how you use power.")
+              + ticks(["Inverters: 3.68kW, 5kW, 6kW, 8kW, 10kW and 12kW", "Batteries: 5kWh and 8kWh modules, stackable", "For example, 10 LONGi 480W panels make a 4.8kW array, paired with a 5kW inverter"])
+              + f'<div class="btns">{btn("quote/index.html", "See what fits my roof")}</div>', img("bat-ecoflow-2.jpg", "EcoFlow battery fitted on an outside wall")),
+        how_it_works("white", "how-ecoflow"),
+        backup("bone"),
+        formscr("blk", "Ask about EcoFlow", "Questions about<br>batteries?", "Tell us about your home and we'll recommend the right setup."),
+        end()])
+    page("ecoflow.html", "EcoFlow PowerOcean 2 | Midlands Solar Installations", "EcoFlow PowerOcean 2 battery and inverter systems: 15-year warranties, built-in AI, stackable batteries and built-in safety.", body, "products.html")
 
 def biz(file, name, head1, lede, media, intro_h, intro, points, uses, other, shot):
     body = "\n".join([
@@ -522,12 +551,12 @@ def biz(file, name, head1, lede, media, intro_h, intro, points, uses, other, sho
 
 def contact():
     body = "\n".join([
-        formscr("blk", "Contact us", "Talk to<br>the team.", "Ask a question, check we cover your area, or book a survey. For a home solar price, the online quote is the quickest route.", tag="h1"),
-        end("Want a price<br>for your home?", "Skip the form. See panels on your roof and a rough cost in about a minute.")])
+        formscr("blk", "Contact us", "Talk to<br>the team.", "Ask a question or book a free consultation. For a home solar price, the online quote is the quickest route.", tag="h1"),
+        end("Want a price<br>for your home?", "Skip the form. See panels on your roof and an estimated price within a minute.")])
     page("contact.html", "Contact us | Midlands Solar Installations", "Contact Midlands Solar Installations by phone, email or message.", body, "contact.html")
 
 def build_all():
-    home(); landing(); about(); work(); funding(); grants(); finance(); products(); contact(); complaints()
+    home(); landing(); about(); work(); funding(); grants(); finance(); products(); ecoflow(); contact(); complaints()
     biz("commercial.html", "Commercial solar", h1("Cut your site's", "<em>energy bill.</em>"), "Solar for offices, warehouses, factories, schools and retail units across the Midlands.",
         vid("commercial", True), "Lower running costs, fixed for decades.",
         "Businesses use most of their electricity in daylight, which is exactly when solar produces it. A well-sized system cuts what you buy from the grid.",
