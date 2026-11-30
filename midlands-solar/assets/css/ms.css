@@ -541,3 +541,6 @@ a.gcard:hover:after{transform:scaleX(1)}
 .gcards.comp .gcard p a,.foot-base a{text-decoration:underline;text-underline-offset:3px}
 @media (max-width:980px){.gcards.comp .gcard p{font-size:13.5px;line-height:1.38}.gcards.comp .gcard .tag{display:none}}
 @media (max-width:980px) and (max-height:720px){.foot{padding-top:28px}.foot-cols{gap:14px}.foot-cols li{margin-bottom:5px}.foot-cols img{height:44px;margin-bottom:8px}.foot-base{padding:10px 0 14px}}
+
+/* regulatory wording required on every page */
+.foot .fca{margin:0;padding:0 0 calc(18px + env(safe-area-inset-bottom,0px));max-width:980px;font-size:12px;line-height:1.6;color:var(--mu)}

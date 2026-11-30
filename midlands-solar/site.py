@@ -12,7 +12,9 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PHONE, PHONE_HREF = "0800 654 6343", "tel:08006546343"
 MOBILE, MOBILE_HREF = "07599 965 786", "tel:07599965786"
 EMAIL = "enquiries@midlandssolar.co.uk"
-FORM_ENDPOINT = ""  # e.g. a Formspree URL. Empty = forms tell the visitor to call instead.
+FORM_ENDPOINT = ""
+# Required by Hometree on every page (Warm Homes loans). Keep word for word.
+FCA_FOOTER = "Midlands Solar Installations Ltd (Financial Services Register No. 1055516) is an Introducer Appointed Representative of Hometree Finance, a trading name of HTG Finance Limited, which is authorised and regulated by the Financial Conduct Authority (Financial Services Register No. 825534)."  # e.g. a Formspree URL. Empty = forms tell the visitor to call instead.
 
 NAV = [("products.html", "Products"), ("work.html", "Our work"), ("funding.html", "Funding"), ("finance.html", "Finance"),
        ("commercial.html", "Business"), ("about.html", "About"), ("contact.html", "Contact")]
@@ -196,7 +198,7 @@ def page(file, title, desc, body, active="", landing=False):
     if landing:
         nav = f'<header class="nav min" id="nav"><a class="logo" href="#top"><img src="assets/img/logo-light.png" alt="Midlands Solar"></a><a class="tel" href="{PHONE_HREF}">{PHONE}</a></header>'
         foot = (f'<footer class="foot"><div class="foot-base" style="margin:0"><span>© Midlands Solar Installations Ltd · MCS certified installer · <a href="complaints.html">Complaints</a></span>'
-                f'<span><a href="{PHONE_HREF}">{PHONE}</a> · <a href="mailto:{EMAIL}">{EMAIL}</a></span></div></footer>')
+                f'<span><a href="{PHONE_HREF}">{PHONE}</a> · <a href="mailto:{EMAIL}">{EMAIL}</a></span></div><p class="fca">{FCA_FOOTER}</p></footer>')
     else:
         nav = (f'<header class="nav" id="nav"><a class="logo" href="index.html" aria-label="Midlands Solar home"><img src="assets/img/logo-light.png" alt="Midlands Solar"></a>'
                f'<ul>{links}</ul><a class="tel" href="{PHONE_HREF}">{PHONE}</a>{cta}<button class="burger" id="burger" aria-label="Menu"></button></header>'
@@ -206,7 +208,7 @@ def page(file, title, desc, body, active="", landing=False):
 <div><h4>Solar</h4><ul><li><a href="quote/index.html">Get my quote</a></li><li><a href="products.html">Products</a></li><li><a href="work.html">Our work</a></li><li><a href="commercial.html">Commercial</a></li><li><a href="agricultural.html">Agricultural</a></li></ul></div>
 <div><h4>Paying</h4><ul><li><a href="funding.html">Government funding</a></li><li><a href="finance.html">Finance options</a></li><li><a href="about.html">About us</a></li></ul></div>
 <div><h4>Talk to us</h4><ul><li><a href="{PHONE_HREF}">{PHONE}</a></li><li><a href="{MOBILE_HREF}">{MOBILE}</a></li><li><a href="mailto:{EMAIL}">{EMAIL}</a></li><li><a href="contact.html">Contact us</a></li></ul></div>
-</div><div class="foot-word" aria-hidden="true">Midlands Solar</div><div class="foot-base"><span>© Midlands Solar Installations Ltd</span><span><a href="complaints.html">Complaints</a> · MCS certified installer</span></div></footer>'''
+</div><div class="foot-word" aria-hidden="true">Midlands Solar</div><div class="foot-base"><span>© Midlands Solar Installations Ltd</span><span><a href="complaints.html">Complaints</a> · MCS certified installer</span></div><p class="fca">{FCA_FOOTER}</p></footer>'''
     doc = f'''<!doctype html>
 <html lang="en-GB">
 <head>

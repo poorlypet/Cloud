@@ -325,3 +325,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 
 /* confirmation after Shopify's spam check */
 .booked-note{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:300;width:min(92vw,560px);background:#fff;color:#0A0A0A;border-radius:18px;padding:16px 20px;box-shadow:0 24px 60px rgba(0,0,0,.35);font-size:16px;border-top:4px solid #F26727}
+
+/* regulatory wording under the quote tool */
+.q-foot{background:#0A0A0A;color:#9A9A94;padding:18px max(20px,4vw) calc(18px + env(safe-area-inset-bottom,0px));font:400 12px/1.6 Satoshi,Arial,sans-serif}
+.q-foot p{margin:0 0 6px;max-width:980px}
+.q-foot a{color:#fff;text-decoration:underline;text-underline-offset:3px}
