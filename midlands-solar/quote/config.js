@@ -93,7 +93,7 @@ window.SOLAR_CONFIG = {
   ],
   // turning a monthly bill into yearly kWh: (bill × 12 − standing charge) ÷ unit rate
   standingChargePerDay: 0.53, // PLACEHOLDER: £ a day
-  systemLifeYears: 25,
+  systemLifeYears: 30,         // matches the 30-year panel guarantee
 
   /* --- Tariffs and savings ---------------------------------------------
      Solar PV on its own is costed on a standard tariff with SEG export.
@@ -101,19 +101,22 @@ window.SOLAR_CONFIG = {
      cheap overnight charging, a pricier late-afternoon peak, and export
      rates by time band. ALL RATES BELOW ARE PLACEHOLDERS: replace them with
      the Flux rates and time bands the client supplied. */
-  standardTariff: { importRate: 0.25, exportRate: 0.15 },     // PLACEHOLDER (£/kWh)
-  flux: {                                                      // PLACEHOLDER (£/kWh)
-    offPeak: { start: "02:00", end: "05:00", importRate: 0.17, exportRate: 0.06 },
+  standardTariff: { importRate: 0.28, exportRate: 0.15 },     // top end: price-cap unit rate, best fixed SEG rate (£/kWh)
+  flux: {                                                      // top end of Octopus Flux rates (£/kWh)
+    offPeak: { start: "02:00", end: "05:00", importRate: 0.17, exportRate: 0.07 },
     day:     {                               importRate: 0.28, exportRate: 0.17 },
-    peak:    { start: "16:00", end: "19:00", importRate: 0.39, exportRate: 0.29 }
+    peak:    { start: "16:00", end: "19:00", importRate: 0.39, exportRate: 0.30 }
   },
-  directUseShare: 0.35,       // share of solar used as it's made, with no battery
-  daytimeUseShare: 0.45,      // most of a home's use that can fall in daylight
-  batteryUsable: 0.9,         // usable share of a battery's capacity
-  batterySolarDays: 0.75,     // share of days with enough spare sun to fill the battery
-  eveningUseShare: 0.6,       // share of grid use a charged battery can cover (evening and night)
-  solarCoverMax: 0.7,         // most of a year's use solar can cover, even with a battery (winter is dark)
-  dcToAc: 0.85,
+  directUseShare: 0.45,       // share of solar used as it's made, with no battery
+  daytimeUseShare: 0.5,       // most of a home's use that can fall in daylight
+  batteryUsable: 0.95,        // usable share of a battery's capacity
+  batterySolarDays: 0.85,     // share of days with enough spare sun to fill the battery
+  eveningUseShare: 0.8,       // share of grid use a charged battery can cover (evening and night)
+  solarCoverMax: 0.8,         // most of a year's use solar can cover, even with a battery (winter is dark)
+  dcToAc: 0.9,
+  /* Top-end extras */
+  batteryPeakExport: 0.5,     // share of spare battery capacity sold back at the Flux peak export rate (charged off-peak)
+  priceRiseYearly: 0.04,      // electricity prices rise this much a year (used for payback and lifetime savings)
 
   /* --- Booking calendar ----------------------------------------- */
   // Link to the diary (e.g. Dave's booking page). When set, the final button opens it

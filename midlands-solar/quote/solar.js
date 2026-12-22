@@ -1229,6 +1229,9 @@
     var fromOffPeak = Math.max(0, Math.min(cap - fromSolar, gridLeft * C.eveningUseShare));
     var after = fromOffPeak * F.offPeak.importRate + (gridLeft - fromOffPeak) * F.day.importRate + standing;
     var pay = Math.max(0, kwh - direct - fromSolar) * F.day.exportRate;
+    // spare capacity: charge off-peak, sell at the peak export rate
+    var spare = Math.max(0, cap - fromSolar - fromOffPeak) * (C.batteryPeakExport || 0);
+    pay += spare * Math.max(0, F.peak.exportRate - F.offPeak.importRate);
     return { billNow: billNow, billAfter: after, exportPay: pay, save: billNow - after + pay };
   }
   function quote(pkgId, n) {
@@ -1244,12 +1247,20 @@
       + P.scaffoldPerSide * nf
       + P.commissioning;
     var kwh = kwhFor(idx), sv = savings(kwh, p.batteryKwh);
+    // savings grow as electricity prices rise
+    var rise = C.priceRiseYearly || 0, lifeSave = 0, payback = 0, run = 0;
+    for (var y = 0; y < C.systemLifeYears; y++) {
+      var yr = sv.save * Math.pow(1 + rise, y);
+      if (!payback && sv.save > 0 && run + yr >= total) payback = y + (total - run) / yr;
+      run += yr; lifeSave += yr;
+    }
+    if (!payback && sv.save > 0) payback = total / sv.save;
     return {
       total: total, kwh: kwh, kwp: kwp, inverter: inv, faces: nf,
-      save: sv.save, payback: sv.save > 0 ? total / sv.save : 0,
+      save: sv.save, payback: payback,
       billNow: sv.billNow, billAfter: sv.billAfter, exportPay: sv.exportPay,
       cut: sv.billNow ? Math.max(0, 1 - sv.billAfter / sv.billNow) : 0,
-      life: sv.save * C.systemLifeYears - total
+      life: lifeSave - total
     };
   }
 
