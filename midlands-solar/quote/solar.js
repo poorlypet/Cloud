@@ -1246,6 +1246,7 @@
       + P.installFirstRoof + P.installExtraRoof * (nf - 1)
       + P.scaffoldPerSide * nf
       + P.commissioning;
+    total = Math.round(total * (P.markup || 1) / 10) * 10;
     var kwh = kwhFor(idx), sv = savings(kwh, p.batteryKwh);
     // savings grow as electricity prices rise
     var rise = C.priceRiseYearly || 0, lifeSave = 0, payback = 0, run = 0;

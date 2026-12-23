@@ -71,7 +71,8 @@ window.SOLAR_CONFIG = {
     installFirstRoof: 500,      // CONFIRM WITH CLIENT: labour for the first roof face
     installExtraRoof: 200,      // CONFIRM WITH CLIENT: labour for each additional roof face
     scaffoldPerSide: 500,       // ASSUMPTION: one side of scaffold per roof face that has panels
-    commissioning: 300          // DNO notification and MCS commissioning
+    commissioning: 300,         // DNO notification and MCS commissioning
+    markup: 1.25                // the customer's total is the sum above plus 25%
   },
 
   /* --- Packages: the "type of solar" -------------------------------- */
