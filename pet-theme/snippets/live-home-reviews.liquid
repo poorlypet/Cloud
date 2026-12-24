@@ -3,4 +3,5 @@
 {%- assign n = 0 -%}
 <script>window.LIVE_HOME_REVIEWS={avg:{{ rg.average_rating | json }},count:{{ rg.number_of_reviews | json }},reviews:[{% for r in rg.all_reviews.reviews %}{% assign rr = r.rating | plus: 0 %}{% if rr >= 5 and n < 12 %}{% if n > 0 %},{% endif %}{"t":{{ r.title | json }},"b":{{ r.body | json }},"n":{{ r.reviewer_name | json }},"r":{{ r.rating | json }},"v":{{ r.verified_buyer | json }},"p":{{ r.product_title | json }},"u":{{ r.product_url | json }}}{% assign n = n | plus: 1 %}{% endif %}{% endfor %}]};
 document.addEventListener('DOMContentLoaded',function(){var p=document.querySelector('#rev-sec .sec-h p');if(p&&/real customer/.test(p.textContent))p.textContent='A few of our five-star reviews, collected by Judge.me.';});</script>
+<style>#rev-sec a[href*="/pages/reviews"]{display:none!important}</style>
 {% render 'hide-review' %}
