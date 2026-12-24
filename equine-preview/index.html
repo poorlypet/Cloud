@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Equine section preview</title>
+<meta name="claude:search" content="A design preview of a new Horses section for a pet health shop, matching its Dogs and Cats sections. It shows the desktop home page, the Shop by condition, symptom and product menus, and the phone layout, as screenshots in tabs.">
+<link href="https://fonts.googleapis.com/css2?family=Domine:wght@700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0F4C48;color:#fff;font:16px/1.5 Figtree,Arial,sans-serif}
+header{max-width:1240px;margin:0 auto;padding:28px 16px 8px}
+h1{font:700 36px/1.1 Domine,Georgia,serif;margin:0 0 8px}
+header p{margin:0 0 6px;color:#CFE3DF;max-width:760px}
+nav{max-width:1240px;margin:0 auto;padding:14px 16px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:#0F4C48;z-index:2}
+nav button{font:600 15px Figtree,sans-serif;border:1px solid #2E6E69;background:transparent;color:#fff;padding:11px 18px;border-radius:10px;cursor:pointer;min-height:44px}
+nav button[aria-pressed=true]{background:#DFE43A;color:#0A3A37;border-color:#DFE43A}
+nav button:focus-visible{outline:3px solid #DFE43A;outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:4px 16px 48px}
+section{display:none}section.on{display:block}
+section h2{font:700 22px/1.2 Domine,serif;margin:18px 0 10px}
+img{display:block;width:100%;height:auto;border-radius:12px;background:#fff}
+.phone{max-width:420px;margin:0 auto}
+.phone img{border:10px solid #0A3A37;border-radius:28px}
+.note{font-size:14px;color:#CFE3DF;margin:6px 0 0}
+</style></head><body>
+<header>
+<h1>Horses: section preview</h1>
+<p>Built on your live Cats page, so it matches it exactly. Horses sits in the Dogs / Cats switch, with Shop by condition, Shop by symptom and Shop by product menus.</p>
+<p class="note">Photos and products are placeholders. The products are your live horse-suitable lines; I'll swap in the equine drafts once Shopify reconnects.</p>
+</header>
+<nav>
+<button type="button" data-v="desk" aria-pressed="true">Desktop page</button>
+<button type="button" data-v="cond" aria-pressed="false">Shop by condition menu</button>
+<button type="button" data-v="symp" aria-pressed="false">Shop by symptom menu</button>
+<button type="button" data-v="prod" aria-pressed="false">Shop by product menu</button>
+<button type="button" data-v="phone" aria-pressed="false">Phone</button>
+</nav>
+<main>
+<section id="v-desk" class="on"><img src="desktop.jpg" alt="Horses home page on desktop"></section>
+<section id="v-cond"><h2>Shop by condition</h2><img src="menu-cond.jpg" alt="Shop by condition menu for horses"></section>
+<section id="v-symp"><h2>Shop by symptom</h2><img src="menu-symp.jpg" alt="Shop by symptom menu for horses"></section>
+<section id="v-prod"><h2>Shop by product</h2><img src="menu-prod.jpg" alt="Shop by product menu for horses"></section>
+<section id="v-phone"><div class="phone"><img src="phone.jpg" alt="Horses home page on a phone"></div></section>
+</main>
+<script>
+{const bs=[...document.querySelectorAll('nav button')];
+const show=v=>{bs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));};
+bs.forEach(b=>b.addEventListener('click',()=>{show(b.dataset.v);scrollTo(0,0)}));}
+</script>
+</body></html>
